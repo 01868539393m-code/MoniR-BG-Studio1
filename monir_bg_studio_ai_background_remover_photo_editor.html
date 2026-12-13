@@ -1,0 +1,2652 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoniR BG Studio — Remove • Change • Create (#MoniR-02)</title>
+  <meta name="description" content="MoniR BG Studio: Free, privacy-first AI Background Remover, Background Changer, Passport Photo Maker & Batch Editor in English & Bangla." />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Hind Siliguri', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              300: '#93c5fd',
+              400: '#60a5fa',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          },
+          boxShadow: {
+            'soft': '0 10px 40px -10px rgba(37, 99, 235, 0.12)',
+            'card': '0 4px 20px -2px rgba(15, 23, 42, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter + Hind Siliguri (for crisp Bangla typography) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- JSZip for Batch ZIP Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* Custom Utility & Studio Styling */
+    body {
+      font-family: 'Inter', 'Hind Siliguri', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Transparency Checkerboard Pattern */
+    .checkerboard {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .checkerboard-sm {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+        linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #dbeafe;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+      margin-top: -6px;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    /* Smooth Tab Underline & Active States */
+    .nav-btn.active {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    /* Comparison Slider Handle */
+    .compare-divider {
+      touch-action: none;
+      user-select: none;
+    }
+
+    /* Subtle Pulse Animation for Processing */
+    @keyframes scanline {
+      0% { top: 0%; opacity: 0.7; }
+      50% { top: 96%; opacity: 1; }
+      100% { top: 0%; opacity: 0.7; }
+    }
+    .ai-scanline {
+      animation: scanline 2.2s ease-in-out infinite;
+    }
+
+    /* Hide scrollbar on horizontal nav on small screens */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- TOP STICKY NAVIGATION HEADER                                          -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-18 gap-2">
+        <!-- Brand Logo -->
+        <a href="#home" onclick="switchSection('home'); return false;" class="flex items-center gap-2.5 shrink-0 group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center text-white shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">MoniR <span class="text-blue-600">BG Studio</span></span>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">#MoniR-02</span>
+            </div>
+            <p class="text-[11px] font-medium text-slate-500 tracking-wide" data-i18n="tagline">Remove • Change • Create</p>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden lg:flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60" aria-label="Main Navigation">
+          <button onclick="switchSection('home')" data-nav="home" class="nav-btn active px-3.5 py-2 rounded-lg text-sm text-slate-600 hover:text-blue-700 transition-all" data-i18n="nav_home">Home</button>
+          <button onclick="switchSection('remover')" data-nav="remover" class="nav-btn px-3.5 py-2 rounded-lg text-sm text-slate-600 hover:text-blue-700 transition-all" data-i18n="nav_remover">Background Remover</button>
+          <button onclick="switchSection('changer')" data-nav="changer" class="nav-btn px-3.5 py-2 rounded-lg text-sm text-slate-600 hover:text-blue-700 transition-all" data-i18n="nav_changer">Background Changer</button>
+          <button onclick="switchSection('passport')" data-nav="passport" class="nav-btn px-3.5 py-2 rounded-lg text-sm text-slate-600 hover:text-blue-700 transition-all" data-i18n="nav_passport">Passport Photo Maker</button>
+          <button onclick="switchSection('batch')" data-nav="batch" class="nav-btn px-3.5 py-2 rounded-lg text-sm text-slate-600 hover:text-blue-700 transition-all flex items-center gap-1.5">
+            <span data-i18n="nav_batch">Batch Remover</span>
+            <span id="batchCountBadge" class="hidden px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-blue-600 text-white">0</span>
+          </button>
+          <button onclick="switchSection('about')" data-nav="about" class="nav-btn px-3.5 py-2 rounded-lg text-sm text-slate-600 hover:text-blue-700 transition-all" data-i18n="nav_about">About Us</button>
+        </nav>
+
+        <!-- Right Controls: AI Engine Status Pill + Bilingual Switcher -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div id="aiEnginePill" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200" title="On-Device AI Engine Ready">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="aiEngineStatusText" data-i18n="ai_ready">Local AI Ready</span>
+          </div>
+
+          <!-- Language Toggle (EN / বাংলা) -->
+          <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+            <button id="langEnBtn" onclick="setLanguage('en')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-blue-600 text-white shadow-xs">EN</button>
+            <button id="langBnBtn" onclick="setLanguage('bn')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900">বাংলা</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile / Tablet Horizontal Scroll Navigation -->
+      <div class="flex lg:hidden items-center gap-1.5 pb-2.5 overflow-x-auto no-scrollbar">
+        <button onclick="switchSection('home')" data-nav="home" class="nav-btn active shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 border border-slate-200/70" data-i18n="nav_home">Home</button>
+        <button onclick="switchSection('remover')" data-nav="remover" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 border border-slate-200/70" data-i18n="nav_remover">Background Remover</button>
+        <button onclick="switchSection('changer')" data-nav="changer" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 border border-slate-200/70" data-i18n="nav_changer">Background Changer</button>
+        <button onclick="switchSection('passport')" data-nav="passport" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 border border-slate-200/70" data-i18n="nav_passport">Passport Photo</button>
+        <button onclick="switchSection('batch')" data-nav="batch" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 border border-slate-200/70" data-i18n="nav_batch">Batch Remover</button>
+        <button onclick="switchSection('about')" data-nav="about" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 border border-slate-200/70" data-i18n="nav_about">About Us</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hidden Global File Inputs -->
+  <input type="file" id="singleImageInput" accept="image/png,image/jpeg,image/jpg,image/webp" class="hidden" />
+  <input type="file" id="customBgInput" accept="image/png,image/jpeg,image/jpg,image/webp" class="hidden" />
+  <input type="file" id="batchImagesInput" accept="image/png,image/jpeg,image/jpg,image/webp" multiple class="hidden" />
+
+  <!-- Global AI Processing Overlay Banner (Non-blocking modal bar when running AI) -->
+  <div id="processingOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-blue-100 text-center">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center relative overflow-hidden border border-blue-200">
+        <svg class="w-8 h-8 animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
+      </div>
+      <h3 id="procTitle" class="text-lg font-bold text-slate-900 mb-1" data-i18n="proc_title">Removing Background with AI...</h3>
+      <p id="procSubtitle" class="text-sm text-slate-500 mb-5" data-i18n="proc_sub">Processing 100% privately on your device. First run downloads the AI model (~40MB cached locally).</p>
+
+      <!-- Progress Bar -->
+      <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden mb-2 border border-slate-200/60">
+        <div id="procProgressBar" class="bg-gradient-to-r from-blue-500 to-blue-700 h-full rounded-full transition-all duration-300" style="width: 12%"></div>
+      </div>
+      <div class="flex justify-between text-xs font-semibold text-slate-600">
+        <span id="procStageText">Initializing AI engine...</span>
+        <span id="procPercentText">12%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT WORKSPACE                                                -->
+  <!-- ===================================================================== -->
+  <main class="flex-1">
+
+    <!-- =================================================================== -->
+    <!-- SECTION 1: HOME                                                     -->
+    <!-- =================================================================== -->
+    <section id="section-home" class="app-section py-8 sm:py-14 lg:py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- Hero Grid -->
+        <div class="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <!-- Left Column: Headline & Visual Showcase -->
+          <div class="lg:col-span-6 text-center lg:text-left space-y-6">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs sm:text-sm font-semibold">
+              <span class="px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold">#MoniR-02</span>
+              <span data-i18n="hero_badge">100% Free & Private On-Device AI</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15]" data-i18n="hero_title">
+              Remove Image Background Automatically
+            </h1>
+
+            <p class="text-base sm:text-lg text-slate-600 max-w-xl mx-auto lg:mx-0 leading-relaxed" data-i18n="hero_subtitle">
+              Upload your photo and remove or change its background in seconds.
+            </p>
+
+            <!-- Feature Pills -->
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 text-xs sm:text-sm font-medium text-slate-600">
+              <span class="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span data-i18n="pill_hd">Transparent HD PNG</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span data-i18n="pill_passport">Passport Photo Studio</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span data-i18n="pill_batch">Batch ZIP Processing</span>
+              </span>
+            </div>
+
+            <!-- Interactive Live Demo Preview Card -->
+            <div class="pt-2 max-w-md mx-auto lg:mx-0">
+              <div class="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-card flex items-center gap-4">
+                <div class="w-20 h-20 rounded-xl checkerboard-sm overflow-hidden shrink-0 border border-slate-200 relative">
+                  <canvas id="heroMiniDemoCanvas" width="160" height="160" class="w-full h-full object-cover"></canvas>
+                </div>
+                <div class="text-left flex-1">
+                  <p class="text-xs font-bold uppercase tracking-wider text-blue-600 mb-0.5" data-i18n="demo_tag">Instant One-Click Demo</p>
+                  <p class="text-sm font-semibold text-slate-800 mb-2" data-i18n="demo_desc">No photo handy? Try our built-in studio portrait or product sample:</p>
+                  <div class="flex flex-wrap gap-2">
+                    <button onclick="loadSampleImage('portrait')" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition-colors border border-blue-200" data-i18n="sample_portrait">Try Portrait Sample</button>
+                    <button onclick="loadSampleImage('product')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors border border-slate-200" data-i18n="sample_product">Try Product Sample</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Large Drag & Drop Upload Zone -->
+          <div class="lg:col-span-6">
+            <div id="heroDropZone" class="relative bg-white rounded-3xl p-6 sm:p-10 border-2 border-dashed border-blue-300 hover:border-blue-600 shadow-soft transition-all cursor-pointer group text-center">
+              <div class="w-20 h-20 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform border border-blue-200/80">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+
+              <button type="button" onclick="triggerSingleUpload(event)" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold text-base sm:text-lg shadow-lg shadow-blue-600/25 transition-all active:scale-[0.98] inline-flex items-center justify-center gap-2.5">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span data-i18n="upload_btn">Upload Image</span>
+              </button>
+
+              <p class="mt-4 text-sm font-semibold text-slate-700" data-i18n="drop_hint">or drag & drop an image here, or press Ctrl+V to paste</p>
+              <p class="mt-1.5 text-xs text-slate-400" data-i18n="supported_formats">Supports JPG, JPEG, PNG, WebP • Runs locally on mobile & desktop</p>
+
+              <!-- Quick Action Shortcuts -->
+              <div class="mt-6 pt-5 border-t border-slate-100 grid grid-cols-2 gap-3">
+                <button type="button" onclick="event.stopPropagation(); triggerBatchUpload();" class="p-3 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200/80 hover:border-blue-200 text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                  <span data-i18n="btn_batch_upload">Batch Upload (Multiple)</span>
+                </button>
+                <button type="button" onclick="event.stopPropagation(); switchSection('passport');" class="p-3 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200/80 hover:border-blue-200 text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
+                  <span data-i18n="btn_passport_shortcut">Passport Photo Maker</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Core Feature Cards Grid -->
+        <div class="mt-14 sm:mt-20 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div onclick="switchSection('remover')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200/80 shadow-card hover:border-blue-300 hover:-translate-y-0.5 transition-all">
+            <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"/></svg>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base mb-1.5" data-i18n="card1_title">AI Background Remover</h3>
+            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed" data-i18n="card1_desc">Automatic subject detection with interactive Before/After slider & edge feathering.</p>
+          </div>
+
+          <div onclick="switchSection('changer')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200/80 shadow-card hover:border-blue-300 hover:-translate-y-0.5 transition-all">
+            <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base mb-1.5" data-i18n="card2_title">Background Changer</h3>
+            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed" data-i18n="card2_desc">Add solid colors, studio templates, or custom images plus crop, brightness & contrast tools.</p>
+          </div>
+
+          <div onclick="switchSection('passport')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200/80 shadow-card hover:border-blue-300 hover:-translate-y-0.5 transition-all">
+            <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base mb-1.5" data-i18n="card3_title">Passport Photo Maker</h3>
+            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed" data-i18n="card3_desc">Official BD, US, UK & Schengen sizes with White/Blue backdrops and 4×6 printable sheets.</p>
+          </div>
+
+          <div onclick="switchSection('batch')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200/80 shadow-card hover:border-blue-300 hover:-translate-y-0.5 transition-all">
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base mb-1.5" data-i18n="card4_title">Batch BG Remover</h3>
+            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed" data-i18n="card4_desc">Process multiple product or portrait photos sequentially and export all PNGs in one ZIP.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 2: BACKGROUND REMOVER (BEFORE / AFTER & REFINEMENT)         -->
+    <!-- =================================================================== -->
+    <section id="section-remover" class="app-section hidden py-6 sm:py-10">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Top Action Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-card">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900" data-i18n="remover_heading">AI Background Remover</h2>
+            <p class="text-xs sm:text-sm text-slate-500" data-i18n="remover_sub">Drag the slider to compare Original vs. Transparent cutout</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="triggerSingleUpload()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors inline-flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              <span data-i18n="btn_new_photo">Upload New Photo</span>
+            </button>
+            <button onclick="switchSection('changer')" class="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343"/></svg>
+              <span data-i18n="btn_edit_bg">Change Background</span>
+            </button>
+            <button onclick="downloadTransparentPNG()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-blue-600/20 transition-all inline-flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              <span data-i18n="btn_download_png">Download Transparent PNG</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Empty State if No Image Loaded Yet -->
+        <div id="removerEmptyState" class="bg-white rounded-3xl p-10 sm:p-16 border-2 border-dashed border-slate-300 text-center">
+          <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 mb-2" data-i18n="empty_title">No Image Selected Yet</h3>
+          <p class="text-sm text-slate-500 mb-6 max-w-md mx-auto" data-i18n="empty_desc">Upload an image from your device or load a sample photo to remove its background automatically.</p>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="triggerSingleUpload()" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md" data-i18n="upload_btn">Upload Image</button>
+            <button onclick="loadSampleImage('portrait')" class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm" data-i18n="sample_portrait">Try Portrait Sample</button>
+          </div>
+        </div>
+
+        <!-- Active Remover Workspace -->
+        <div id="removerWorkspace" class="hidden grid lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Interactive Before/After Comparison Viewer -->
+          <div class="lg:col-span-8 bg-white p-4 sm:p-6 rounded-3xl border border-slate-200/80 shadow-card">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold" data-i18n="label_original">Original</span>
+                <span class="text-slate-300">vs</span>
+                <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold" data-i18n="label_removed">Background Removed</span>
+              </div>
+              <span id="imageResolutionBadge" class="text-xs font-mono text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">0 × 0 px</span>
+            </div>
+
+            <!-- Comparison Container -->
+            <div id="compareContainer" class="relative w-full aspect-4/3 max-h-[540px] rounded-2xl overflow-hidden checkerboard border border-slate-200 select-none flex items-center justify-center">
+              <!-- Processed Cutout Layer (Full Width Underneath) -->
+              <canvas id="removerResultCanvas" class="max-w-full max-h-full w-auto h-auto object-contain pointer-events-none"></canvas>
+
+              <!-- Original Image Clipped Layer (Left side of slider) -->
+              <div id="compareOriginalWrapper" class="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+                <canvas id="removerOriginalCanvas" class="max-w-full max-h-full w-auto h-auto object-contain"></canvas>
+              </div>
+
+              <!-- Draggable Vertical Divider Line -->
+              <div id="compareDivider" class="compare-divider absolute top-0 bottom-0 w-1 bg-blue-600 shadow-[0_0_12px_rgba(0,0,0,0.35)] cursor-ew-resize flex items-center justify-center" style="left: 50%;">
+                <div class="w-9 h-9 rounded-full bg-blue-600 text-white border-2 border-white shadow-lg flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3m8-6l3 3-3 3" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mobile Friendly Slider Input Fallback -->
+            <div class="mt-4 flex items-center gap-3">
+              <span class="text-xs font-bold text-slate-500" data-i18n="label_original">Original</span>
+              <input id="compareRangeSlider" type="range" min="0" max="100" value="50" class="flex-1" oninput="updateComparePosition(this.value)" />
+              <span class="text-xs font-bold text-blue-600" data-i18n="label_removed">Removed</span>
+            </div>
+          </div>
+
+          <!-- Right: Edge Refinement & Quick Studio Actions -->
+          <div class="lg:col-span-4 space-y-5">
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-card space-y-4">
+              <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                <span data-i18n="refine_title">Edge & Cutout Refinement</span>
+              </h3>
+
+              <!-- Edge Softness / Feather -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1.5">
+                  <span data-i18n="edge_feather">Edge Smoothness (Feather)</span>
+                  <span id="featherValLabel">0 px</span>
+                </div>
+                <input id="edgeFeatherSlider" type="range" min="0" max="6" step="0.5" value="0" class="w-full" oninput="applyEdgeRefinement()" />
+              </div>
+
+              <!-- Alpha Threshold / Halo Cleanup -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1.5">
+                  <span data-i18n="edge_threshold">Edge Cleanup (Halo Trim)</span>
+                  <span id="thresholdValLabel">0%</span>
+                </div>
+                <input id="edgeThresholdSlider" type="range" min="-40" max="60" step="2" value="0" class="w-full" oninput="applyEdgeRefinement()" />
+              </div>
+
+              <button onclick="resetEdgeRefinement()" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors" data-i18n="btn_reset_edges">Reset Cutout Edges</button>
+            </div>
+
+            <!-- Next Step Cards -->
+            <div class="bg-gradient-to-br from-blue-600 to-blue-800 p-5 rounded-3xl text-white shadow-lg space-y-3">
+              <h4 class="font-bold text-base" data-i18n="next_steps_title">Continue Editing Your Cutout</h4>
+              <p class="text-xs text-blue-100 leading-relaxed" data-i18n="next_steps_desc">Place your transparent subject onto a studio backdrop or generate an official passport photo.</p>
+              <div class="grid grid-cols-1 gap-2 pt-1">
+                <button onclick="switchSection('changer')" class="w-full py-2.5 px-4 rounded-xl bg-white text-blue-700 hover:bg-blue-50 font-bold text-xs sm:text-sm transition-colors flex items-center justify-between">
+                  <span data-i18n="nav_changer">Background Changer & Editor</span>
+                  <span>→</span>
+                </button>
+                <button onclick="switchSection('passport')" class="w-full py-2.5 px-4 rounded-xl bg-blue-500/40 hover:bg-blue-500/60 text-white border border-blue-400/40 font-bold text-xs sm:text-sm transition-colors flex items-center justify-between">
+                  <span data-i18n="nav_passport">Passport Photo Maker</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 3: BACKGROUND CHANGER & PHOTO EDITOR                        -->
+    <!-- =================================================================== -->
+    <section id="section-changer" class="app-section hidden py-6 sm:py-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-card">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900" data-i18n="changer_heading">Background Changer & Photo Studio</h2>
+            <p class="text-xs sm:text-sm text-slate-500" data-i18n="changer_sub">Customize background color, templates, subject size/position, crop, brightness & contrast</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="triggerSingleUpload()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors" data-i18n="btn_new_photo">Upload Photo</button>
+            <button onclick="downloadTransparentPNG()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition-colors" data-i18n="btn_dl_trans_short">Transparent PNG</button>
+            <button onclick="downloadEditedComposite('png')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition-colors" data-i18n="btn_dl_png">Download PNG</button>
+            <button onclick="downloadEditedComposite('jpeg')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-600/20 transition-colors" data-i18n="btn_dl_jpg">Download HD JPG</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <!-- Left / Center: Interactive Live Canvas Preview -->
+          <div class="lg:col-span-7 bg-white p-4 sm:p-6 rounded-3xl border border-slate-200/80 shadow-card">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"/></svg>
+                <span data-i18n="drag_subject_hint">Tip: Drag subject directly on canvas to reposition</span>
+              </span>
+              <span id="editorDimensionsLabel" class="text-xs font-mono bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">1080 × 1080 px</span>
+            </div>
+
+            <!-- Canvas Stage -->
+            <div class="w-full min-h-[340px] sm:min-h-[460px] rounded-2xl checkerboard border border-slate-200 flex items-center justify-center p-3 overflow-hidden relative">
+              <canvas id="editorMainCanvas" class="max-w-full max-h-[500px] w-auto h-auto rounded-lg shadow-md cursor-move touch-none"></canvas>
+            </div>
+
+            <!-- Quick Alignment & Reset Toolbar -->
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="alignEditorSubject('center')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-semibold transition-colors" data-i18n="align_center">Center</button>
+                <button onclick="alignEditorSubject('bottom')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-semibold transition-colors" data-i18n="align_bottom">Align Bottom</button>
+                <button onclick="alignEditorSubject('fit')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-semibold transition-colors" data-i18n="align_fit">Auto Fit</button>
+              </div>
+              <button onclick="resetEditorTransforms()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors" data-i18n="btn_reset_all">Reset Edits</button>
+            </div>
+          </div>
+
+          <!-- Right: Tabbed Studio Controls -->
+          <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-hidden">
+            <!-- Control Category Tabs -->
+            <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50/70">
+              <button onclick="switchEditorTab('bg')" id="edTabBtn-bg" class="py-3.5 text-xs sm:text-sm font-bold text-blue-600 border-b-2 border-blue-600 bg-white transition-all" data-i18n="tab_background">Background</button>
+              <button onclick="switchEditorTab('position')" id="edTabBtn-position" class="py-3.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition-all" data-i18n="tab_size_pos">Size & Crop</button>
+              <button onclick="switchEditorTab('adjust')" id="edTabBtn-adjust" class="py-3.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition-all" data-i18n="tab_adjust">Photo Adjust</button>
+            </div>
+
+            <!-- TAB 1: BACKGROUND COLORS, TEMPLATES & CUSTOM UPLOAD -->
+            <div id="edTab-bg" class="p-5 space-y-5">
+              <!-- Solid Colors -->
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5" data-i18n="solid_colors_label">Solid Background Colors</label>
+                <div class="grid grid-cols-7 gap-2">
+                  <!-- Transparent -->
+                  <button onclick="setEditorBg('transparent')" title="Transparent" class="h-10 rounded-xl checkerboard-sm border-2 border-slate-300 hover:scale-105 transition-transform focus:ring-2 focus:ring-blue-500"></button>
+                  <!-- White -->
+                  <button onclick="setEditorBg('color', '#FFFFFF')" title="White" class="h-10 rounded-xl bg-white border-2 border-slate-300 hover:scale-105 transition-transform focus:ring-2 focus:ring-blue-500"></button>
+                  <!-- Blue -->
+                  <button onclick="setEditorBg('color', '#1D63DC')" title="Studio Blue" class="h-10 rounded-xl bg-[#1D63DC] border-2 border-transparent hover:scale-105 transition-transform focus:ring-2 focus:ring-blue-500"></button>
+                  <!-- Red -->
+                  <button onclick="setEditorBg('color', '#DC2626')" title="Crimson Red" class="h-10 rounded-xl bg-[#DC2626] border-2 border-transparent hover:scale-105 transition-transform focus:ring-2 focus:ring-blue-500"></button>
+                  <!-- Green -->
+                  <button onclick="setEditorBg('color', '#16A34A')" title="Emerald Green" class="h-10 rounded-xl bg-[#16A34A] border-2 border-transparent hover:scale-105 transition-transform focus:ring-2 focus:ring-blue-500"></button>
+                  <!-- Grey -->
+                  <button onclick="setEditorBg('color', '#6B7280')" title="Neutral Grey" class="h-10 rounded-xl bg-[#6B7280] border-2 border-transparent hover:scale-105 transition-transform focus:ring-2 focus:ring-blue-500"></button>
+                  <!-- Custom HTML5 Color Picker -->
+                  <label title="Custom Color" class="h-10 rounded-xl bg-gradient-to-tr from-pink-500 via-amber-400 to-cyan-500 border-2 border-white shadow-xs cursor-pointer hover:scale-105 transition-transform flex items-center justify-center relative overflow-hidden">
+                    <span class="text-white font-extrabold text-xs drop-shadow">+</span>
+                    <input type="color" id="customBgColorPicker" value="#0ea5e9" oninput="setEditorBg('color', this.value)" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- Upload Custom Background Image -->
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2" data-i18n="custom_bg_label">Custom Background Photo</label>
+                <button onclick="document.getElementById('customBgInput').click()" class="w-full py-3 px-4 rounded-xl border-2 border-dashed border-blue-200 hover:border-blue-500 bg-blue-50/50 hover:bg-blue-50 text-blue-700 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                  <span data-i18n="btn_upload_custom_bg">Upload Background Image from Device</span>
+                </button>
+              </div>
+
+              <!-- Built-in Professional Studio Templates -->
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5" data-i18n="templates_label">Built-in Studio Templates</label>
+                <div id="bgTemplatesGrid" class="grid grid-cols-3 gap-2.5">
+                  <!-- Populated dynamically via JS with crisp visual thumbnails -->
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: SIZE, POSITION, CROP & RESIZE -->
+            <div id="edTab-position" class="hidden p-5 space-y-5">
+              <!-- Aspect Ratio Crop Presets -->
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2" data-i18n="crop_ratio_label">Crop Aspect Ratio</label>
+                <div class="grid grid-cols-5 gap-1.5">
+                  <button onclick="setEditorAspect('original')" data-aspect="original" class="aspect-btn py-2 rounded-lg bg-blue-600 text-white text-xs font-bold">Orig</button>
+                  <button onclick="setEditorAspect('1:1')" data-aspect="1:1" class="aspect-btn py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">1:1</button>
+                  <button onclick="setEditorAspect('4:5')" data-aspect="4:5" class="aspect-btn py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">4:5</button>
+                  <button onclick="setEditorAspect('3:4')" data-aspect="3:4" class="aspect-btn py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">3:4</button>
+                  <button onclick="setEditorAspect('16:9')" data-aspect="16:9" class="aspect-btn py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">16:9</button>
+                </div>
+              </div>
+
+              <!-- Subject Scale Slider -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                  <span data-i18n="subject_scale">Subject Size (Scale)</span>
+                  <span id="edScaleVal">100%</span>
+                </div>
+                <input id="edScaleSlider" type="range" min="20" max="200" value="100" class="w-full" oninput="updateEditorTransformFromSliders()" />
+              </div>
+
+              <!-- Horizontal X Offset -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                  <span data-i18n="pos_x">Horizontal Position (X)</span>
+                  <span id="edPosXVal">0 px</span>
+                </div>
+                <input id="edPosXSlider" type="range" min="-500" max="500" value="0" class="w-full" oninput="updateEditorTransformFromSliders()" />
+              </div>
+
+              <!-- Vertical Y Offset -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                  <span data-i18n="pos_y">Vertical Position (Y)</span>
+                  <span id="edPosYVal">0 px</span>
+                </div>
+                <input id="edPosYSlider" type="range" min="-500" max="500" value="0" class="w-full" oninput="updateEditorTransformFromSliders()" />
+              </div>
+
+              <!-- Output Resolution Resize -->
+              <div class="pt-3 border-t border-slate-100">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2" data-i18n="resize_output_label">Resize Export Dimensions (px)</label>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <span class="text-[11px] text-slate-500 font-semibold" data-i18n="width_px">Width (px)</span>
+                    <input id="exportWidthInput" type="number" min="100" max="4096" value="1080" onchange="applyCustomExportResize('w')" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <span class="text-[11px] text-slate-500 font-semibold" data-i18n="height_px">Height (px)</span>
+                    <input id="exportHeightInput" type="number" min="100" max="4096" value="1080" onchange="applyCustomExportResize('h')" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-500" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 3: BRIGHTNESS, CONTRAST & SATURATION -->
+            <div id="edTab-adjust" class="hidden p-5 space-y-5">
+              <p class="text-xs text-slate-500 bg-blue-50/70 p-3 rounded-xl border border-blue-100" data-i18n="identity_note">
+                Non-destructive lighting adjustments preserve natural facial features and original image sharpness.
+              </p>
+
+              <!-- Brightness -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                  <span data-i18n="brightness">Brightness</span>
+                  <span id="edBrightVal">100%</span>
+                </div>
+                <input id="edBrightSlider" type="range" min="50" max="150" value="100" class="w-full" oninput="updateEditorFilters()" />
+              </div>
+
+              <!-- Contrast -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                  <span data-i18n="contrast">Contrast</span>
+                  <span id="edContrastVal">100%</span>
+                </div>
+                <input id="edContrastSlider" type="range" min="50" max="150" value="100" class="w-full" oninput="updateEditorFilters()" />
+              </div>
+
+              <!-- Saturation -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                  <span data-i18n="saturation">Color Saturation</span>
+                  <span id="edSatVal">100%</span>
+                </div>
+                <input id="edSatSlider" type="range" min="0" max="160" value="100" class="w-full" oninput="updateEditorFilters()" />
+              </div>
+
+              <!-- Background Blur (for custom/template backgrounds) -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                  <span data-i18n="bg_blur">Background Blur (Portrait Bokeh)</span>
+                  <span id="edBgBlurVal">0 px</span>
+                </div>
+                <input id="edBgBlurSlider" type="range" min="0" max="20" value="0" class="w-full" oninput="updateEditorFilters()" />
+              </div>
+
+              <button onclick="resetEditorFilters()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors" data-i18n="btn_reset_filters">Reset Lighting & Filters</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 4: PASSPORT PHOTO MAKER                                     -->
+    <!-- =================================================================== -->
+    <section id="section-passport" class="app-section hidden py-6 sm:py-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-card">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900" data-i18n="passport_heading">Official Passport Photo Maker</h2>
+            <p class="text-xs sm:text-sm text-slate-500" data-i18n="passport_sub">Create studio-grade passport photos with White or Blue background & printable 4×6 sheets</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="triggerSingleUpload()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors" data-i18n="btn_new_photo">Upload Portrait</button>
+            <button onclick="downloadPassportSingle('jpeg')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-600/20 transition-colors" data-i18n="btn_dl_passport_jpg">Download Single JPG</button>
+            <button onclick="downloadPassportSingle('png')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition-colors" data-i18n="btn_dl_passport_png">Download PNG</button>
+            <button onclick="downloadPassportPrintSheet()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-colors" data-i18n="btn_dl_sheet">Download 4×6 Print Sheet (8 Copies)</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Passport Live Canvas with Alignment Overlay -->
+          <div class="lg:col-span-6 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-card flex flex-col items-center">
+            <div class="w-full flex items-center justify-between mb-3">
+              <span id="passportSpecBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">45 × 55 mm (300 DPI • 531 × 650 px)</span>
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
+                <input type="checkbox" id="passportGuideToggle" checked onchange="renderPassportCanvas()" class="rounded text-blue-600 focus:ring-blue-500" />
+                <span data-i18n="show_face_guide">Show Head Guide</span>
+              </label>
+            </div>
+
+            <div class="relative p-4 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center w-full">
+              <div class="relative shadow-xl rounded-xs overflow-hidden bg-white">
+                <canvas id="passportCanvas" class="max-h-[420px] w-auto h-auto block cursor-move touch-none"></canvas>
+                <!-- Non-exported SVG Face & Eye Alignment Overlay -->
+                <svg id="passportGuideOverlay" viewBox="0 0 200 244" class="absolute inset-0 w-full h-full pointer-events-none opacity-75">
+                  <!-- Outer safe margin -->
+                  <rect x="8" y="8" width="184" height="228" fill="none" stroke="#2563eb" stroke-width="1" stroke-dasharray="4 3" />
+                  <!-- Head Oval Guide -->
+                  <ellipse cx="100" cy="108" rx="46" ry="62" fill="none" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="5 3" />
+                  <!-- Eye Level Line -->
+                  <line x1="25" y1="102" x2="175" y2="102" stroke="#10b981" stroke-width="1" stroke-dasharray="3 3" />
+                  <!-- Center Vertical Axis -->
+                  <line x1="100" y1="15" x2="100" y2="230" stroke="#2563eb" stroke-width="0.9" stroke-dasharray="3 3" />
+                  <!-- Shoulders Curve -->
+                  <path d="M 22 236 Q 40 185 100 185 Q 160 185 178 236" fill="none" stroke="#2563eb" stroke-width="1.3" stroke-dasharray="4 3" />
+                </svg>
+              </div>
+            </div>
+
+            <p class="mt-3 text-xs text-slate-500 text-center" data-i18n="passport_drag_note">Align your head inside the oval guide. The guide lines will not appear in downloaded photos.</p>
+          </div>
+
+          <!-- Right: Passport Size, Color & Framing Settings -->
+          <div class="lg:col-span-6 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-card space-y-5">
+            <!-- Standard Dimension Presets -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5" data-i18n="passport_size_label">1. Select Country / Standard Size (300 DPI)</label>
+              <div class="grid sm:grid-cols-2 gap-2.5">
+                <button onclick="setPassportPreset('bd')" data-pp="bd" class="pp-preset-btn p-3 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-left transition-all">
+                  <div class="font-bold text-xs sm:text-sm text-blue-900" data-i18n="pp_bd_title">Bangladesh / International</div>
+                  <div class="text-[11px] text-blue-700 font-medium">45 mm × 55 mm (531 × 650 px)</div>
+                </button>
+                <button onclick="setPassportPreset('us')" data-pp="us" class="pp-preset-btn p-3 rounded-xl border-2 border-slate-200 hover:border-blue-300 text-left transition-all">
+                  <div class="font-bold text-xs sm:text-sm text-slate-800" data-i18n="pp_us_title">USA / India Square (2×2 in)</div>
+                  <div class="text-[11px] text-slate-500 font-medium">51 mm × 51 mm (600 × 600 px)</div>
+                </button>
+                <button onclick="setPassportPreset('uk')" data-pp="uk" class="pp-preset-btn p-3 rounded-xl border-2 border-slate-200 hover:border-blue-300 text-left transition-all">
+                  <div class="font-bold text-xs sm:text-sm text-slate-800" data-i18n="pp_uk_title">UK / Schengen / Europe</div>
+                  <div class="text-[11px] text-slate-500 font-medium">35 mm × 45 mm (413 × 531 px)</div>
+                </button>
+                <button onclick="setPassportPreset('stamp')" data-pp="stamp" class="pp-preset-btn p-3 rounded-xl border-2 border-slate-200 hover:border-blue-300 text-left transition-all">
+                  <div class="font-bold text-xs sm:text-sm text-slate-800" data-i18n="pp_stamp_title">Stamp Size Photo</div>
+                  <div class="text-[11px] text-slate-500 font-medium">20 mm × 25 mm (236 × 295 px)</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Official Background Color Selector -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5" data-i18n="passport_bg_label">2. Official Background Color</label>
+              <div class="grid grid-cols-3 gap-2.5">
+                <button onclick="setPassportBg('#FFFFFF')" class="p-3 rounded-xl border-2 border-slate-300 hover:border-blue-600 bg-white flex items-center gap-2.5 font-bold text-xs sm:text-sm text-slate-800">
+                  <span class="w-5 h-5 rounded-full bg-white border border-slate-300 shrink-0"></span>
+                  <span data-i18n="color_white">White</span>
+                </button>
+                <button onclick="setPassportBg('#1E62D0')" class="p-3 rounded-xl border-2 border-blue-600 bg-blue-50 flex items-center gap-2.5 font-bold text-xs sm:text-sm text-blue-900">
+                  <span class="w-5 h-5 rounded-full bg-[#1E62D0] shrink-0"></span>
+                  <span data-i18n="color_blue">Passport Blue</span>
+                </button>
+                <button onclick="setPassportBg('#DCE8F8')" class="p-3 rounded-xl border-2 border-slate-200 hover:border-blue-600 bg-slate-50 flex items-center gap-2.5 font-bold text-xs sm:text-sm text-slate-800">
+                  <span class="w-5 h-5 rounded-full bg-[#DCE8F8] border border-slate-300 shrink-0"></span>
+                  <span data-i18n="color_sky">Light Sky</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Zoom, Vertical Position & Studio Lighting -->
+            <div class="space-y-3.5 pt-2 border-t border-slate-100">
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <span data-i18n="pp_zoom">Head Zoom / Scale</span>
+                  <span id="ppZoomVal">100%</span>
+                </div>
+                <input id="ppZoomSlider" type="range" min="40" max="220" value="100" class="w-full" oninput="updatePassportControls()" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                    <span data-i18n="pp_offset_x">Horizontal (X)</span>
+                    <span id="ppXVal">0</span>
+                  </div>
+                  <input id="ppXSlider" type="range" min="-250" max="250" value="0" class="w-full" oninput="updatePassportControls()" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                    <span data-i18n="pp_offset_y">Vertical (Y)</span>
+                    <span id="ppYVal">0</span>
+                  </div>
+                  <input id="ppYSlider" type="range" min="-250" max="250" value="0" class="w-full" oninput="updatePassportControls()" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                    <span data-i18n="brightness">Brightness</span>
+                    <span id="ppBrightVal">102%</span>
+                  </div>
+                  <input id="ppBrightSlider" type="range" min="70" max="135" value="102" class="w-full" oninput="updatePassportControls()" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                    <span data-i18n="contrast">Contrast</span>
+                    <span id="ppContrastVal">102%</span>
+                  </div>
+                  <input id="ppContrastSlider" type="range" min="70" max="135" value="102" class="w-full" oninput="updatePassportControls()" />
+                </div>
+              </div>
+
+              <div class="flex justify-between pt-2">
+                <button onclick="autoCenterPassportSubject()" class="px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition-colors" data-i18n="btn_auto_center">Auto-Center Face & Shoulders</button>
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="ppBorderToggle" checked onchange="renderPassportCanvas()" class="rounded text-blue-600" />
+                  <span data-i18n="pp_thin_border">Add Cut Border</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 5: BATCH BACKGROUND REMOVER                                 -->
+    <!-- =================================================================== -->
+    <section id="section-batch" class="app-section hidden py-6 sm:py-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-card">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900" data-i18n="batch_heading">Batch AI Background Remover</h2>
+            <p class="text-xs sm:text-sm text-slate-500" data-i18n="batch_sub">Upload multiple images, process sequentially (optimized for Android & desktop RAM), and download as ZIP</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="triggerBatchUpload()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-1.5">
+              <span>+</span>
+              <span data-i18n="btn_add_images">Add Images</span>
+            </button>
+            <button id="startBatchBtn" onclick="startBatchProcessing()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold shadow-md shadow-blue-600/20 transition-all" data-i18n="btn_process_all">Process All Queue</button>
+            <button id="downloadBatchZipBtn" onclick="downloadBatchZip()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs sm:text-sm font-bold shadow-md transition-all" data-i18n="btn_download_zip">Download All (ZIP)</button>
+            <button onclick="clearBatchQueue()" class="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors" data-i18n="btn_clear_list">Clear</button>
+          </div>
+        </div>
+
+        <!-- Batch Progress Summary Bar -->
+        <div id="batchSummaryBar" class="hidden mb-6 bg-white p-4 rounded-2xl border border-blue-200 shadow-2xs">
+          <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-700 mb-2">
+            <span id="batchProgressLabel">Processed 0 of 0 images</span>
+            <span id="batchProgressPct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="batchOverallBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Batch Dropzone / Empty State -->
+        <div id="batchEmptyState" onclick="triggerBatchUpload()" class="cursor-pointer bg-white rounded-3xl p-10 sm:p-16 border-2 border-dashed border-blue-300 hover:border-blue-600 text-center transition-all">
+          <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 mb-1.5" data-i18n="batch_empty_title">Select Multiple Photos to Remove Backgrounds</h3>
+          <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mb-5" data-i18n="batch_empty_desc">Choose 2 to 30+ images (JPG, PNG, WebP). Each photo is processed cleanly on your device without server limits.</p>
+          <span class="inline-block px-6 py-3 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md" data-i18n="btn_select_multiple">Select Multiple Images</span>
+        </div>
+
+        <!-- Batch Grid -->
+        <div id="batchGrid" class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 6: ABOUT US                                                 -->
+    <!-- =================================================================== -->
+    <section id="section-about" class="app-section hidden py-8 sm:py-14">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/80 shadow-card">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200 mb-4">
+            <span>#MoniR-02</span>
+            <span>•</span>
+            <span data-i18n="tagline">Remove • Change • Create</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-4" data-i18n="about_title">About MoniR BG Studio</h2>
+          <p class="text-sm sm:text-base text-slate-600 leading-relaxed mb-6" data-i18n="about_p1">
+            MoniR BG Studio is a next-generation, privacy-first AI photo editing and background removal studio designed for creators, e-commerce sellers, students, and everyday mobile & desktop users. Unlike cloud tools that upload your personal portraits to external servers, MoniR BG Studio executes real neural-network segmentation directly inside your web browser.
+          </p>
+
+          <div class="grid sm:grid-cols-3 gap-4 pt-2">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <h3 class="font-bold text-slate-900 text-sm mb-1" data-i18n="about_feat1_t">100% Zero-Upload Privacy</h3>
+              <p class="text-xs text-slate-500 leading-relaxed" data-i18n="about_feat1_d">Your photos never leave your phone or computer. All AI inference and canvas rendering happen locally in memory.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <h3 class="font-bold text-slate-900 text-sm mb-1" data-i18n="about_feat2_t">Optimized for Android & PC</h3>
+              <p class="text-xs text-slate-500 leading-relaxed" data-i18n="about_feat2_d">Smart texture scaling and sequential batch queues prevent memory spikes on budget Android smartphones while preserving crisp output.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <h3 class="font-bold text-slate-900 text-sm mb-1" data-i18n="about_feat3_t">Bilingual Accessibility</h3>
+              <p class="text-xs text-slate-500 leading-relaxed" data-i18n="about_feat3_d">Switch seamlessly between English and Bangla (বাংলা) at any stage of your workflow.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Technical Transparency & FAQ -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-card space-y-4">
+          <h3 class="text-lg font-extrabold text-slate-900" data-i18n="faq_heading">How It Works & Technical Notes</h3>
+          <div class="space-y-3 text-xs sm:text-sm text-slate-600">
+            <div class="p-4 rounded-2xl bg-blue-50/50 border border-blue-100">
+              <p class="font-bold text-slate-900 mb-1" data-i18n="faq_q1">Why does the first image take a few seconds?</p>
+              <p data-i18n="faq_a1">On your very first photo, your browser downloads and caches the open-source neural segmentation model (~40 MB) from the CDN. Every subsequent photo processes in just 1–3 seconds offline-ready!</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <p class="font-bold text-slate-900 mb-1" data-i18n="faq_q2">Does this require any paid API key or account?</p>
+              <p data-i18n="faq_a2">No. MoniR BG Studio is 100% free with zero watermarks, zero sign-ups, and zero external paid API dependencies.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER                                                                -->
+  <!-- ===================================================================== -->
+  <footer class="bg-white border-t border-slate-200/80 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-extrabold text-slate-800">MoniR BG Studio</span>
+        <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">#MoniR-02</span>
+        <span>•</span>
+        <span data-i18n="tagline">Remove • Change • Create</span>
+      </div>
+      <p data-i18n="footer_privacy">100% Client-Side AI Processing • Your photos never leave your device.</p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- REAL CLIENT-SIDE AI ENGINE + COMPLETE STUDIO APPLICATION SCRIPT       -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    // Import real browser-based AI Background Removal library (@imgly/background-removal)
+    // Runs 100% client-side via WebAssembly / WebGL with zero server uploads.
+    let imglyRemoveBackground = null;
+
+    async function loadAIEngine() {
+      try {
+        const mod = await import('https://esm.sh/@imgly/background-removal@1.5.5');
+        imglyRemoveBackground = mod.removeBackground || mod.default;
+        window.__aiEngineLoaded = true;
+        updateAIEnginePill('ready');
+      } catch (err) {
+        console.warn('Primary AI CDN fallback triggered:', err);
+        try {
+          const fallbackMod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
+          imglyRemoveBackground = fallbackMod.removeBackground || fallbackMod.default;
+          window.__aiEngineLoaded = true;
+          updateAIEnginePill('ready');
+        } catch (err2) {
+          console.error('AI Engine failed to load:', err2);
+          window.__aiEngineError = true;
+          updateAIEnginePill('fallback');
+        }
+      }
+    }
+
+    // Expose AI removal runner globally to the studio controller
+    window.runRealAIBackgroundRemoval = async function(imageSourceBlobOrUrl, onProgressCallback) {
+      if (!imglyRemoveBackground && !window.__aiEngineError) {
+        await loadAIEngine();
+      }
+
+      if (imglyRemoveBackground) {
+        const config = {
+          model: 'isnet_fp16', // Balanced high accuracy & low memory footprint for mobile + desktop
+          output: {
+            format: 'image/png',
+            quality: 0.95
+          },
+          progress: (key, current, total) => {
+            if (onProgressCallback && total > 0) {
+              const pct = Math.min(99, Math.max(5, Math.round((current / total) * 100)));
+              onProgressCallback(key, pct);
+            }
+          }
+        };
+        return await imglyRemoveBackground(imageSourceBlobOrUrl, config);
+      } else {
+        // Smart Color-Distance Flood/Edge Fallback if user is completely offline without cached WASM
+        return await fallbackSmartChromaRemoval(imageSourceBlobOrUrl, onProgressCallback);
+      }
+    };
+
+    // Offline-safe smart corner-sampled background remover fallback (only used if CDN is unreachable)
+    async function fallbackSmartChromaRemoval(blobOrUrl, onProgress) {
+      if (onProgress) onProgress('offline_fallback', 40);
+      const img = await window.loadImageElement(typeof blobOrUrl === 'string' ? blobOrUrl : URL.createObjectURL(blobOrUrl));
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth || img.width;
+      canvas.height = img.naturalHeight || img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      const w = canvas.width, h = canvas.height;
+
+      // Sample 4 corners to estimate backdrop color
+      const corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h - 1) * w + (w - 1)) * 4];
+      let rAvg = 0, gAvg = 0, bAvg = 0;
+      corners.forEach(idx => { rAvg += d[idx]; gAvg += d[idx+1]; bAvg += d[idx+2]; });
+      rAvg /= 4; gAvg /= 4; bAvg /= 4;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const dist = Math.hypot(d[i] - rAvg, d[i+1] - gAvg, d[i+2] - bAvg);
+        if (dist < 48) {
+          d[i + 3] = 0;
+        } else if (dist < 68) {
+          d[i + 3] = Math.round(((dist - 48) / 20) * 255);
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      if (onProgress) onProgress('done', 100);
+      return new Promise(res => canvas.toBlob(res, 'image/png'));
+    }
+
+    function updateAIEnginePill(status) {
+      const textEl = document.getElementById('aiEngineStatusText');
+      if (!textEl) return;
+      if (status === 'ready') {
+        textEl.setAttribute('data-i18n', 'ai_ready');
+        textEl.textContent = window.currentLang === 'bn' ? 'লোকাল AI প্রস্তুত' : 'Local AI Ready';
+      } else {
+        textEl.textContent = window.currentLang === 'bn' ? 'অফলাইন মোড' : 'Offline Mode';
+      }
+    }
+
+    // Start preloading AI module silently in background after initial paint
+    setTimeout(loadAIEngine, 800);
+  </script>
+
+  <script>
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (ENGLISH & BANGLA - বাংলা)
+    // =========================================================================
+    const I18N = {
+      en: {
+        tagline: "Remove • Change • Create",
+        nav_home: "Home",
+        nav_remover: "Background Remover",
+        nav_changer: "Background Changer",
+        nav_passport: "Passport Photo Maker",
+        nav_batch: "Batch Remover",
+        nav_about: "About Us",
+        ai_ready: "Local AI Ready",
+        hero_badge: "100% Free & Private On-Device AI",
+        hero_title: "Remove Image Background Automatically",
+        hero_subtitle: "Upload your photo and remove or change its background in seconds.",
+        pill_hd: "Transparent HD PNG",
+        pill_passport: "Passport Photo Studio",
+        pill_batch: "Batch ZIP Processing",
+        demo_tag: "Instant One-Click Demo",
+        demo_desc: "No photo handy? Try our built-in studio portrait or product sample:",
+        sample_portrait: "Try Portrait Sample",
+        sample_product: "Try Product Sample",
+        upload_btn: "Upload Image",
+        drop_hint: "or drag & drop an image here, or press Ctrl+V to paste",
+        supported_formats: "Supports JPG, JPEG, PNG, WebP • Runs locally on mobile & desktop",
+        btn_batch_upload: "Batch Upload (Multiple)",
+        btn_passport_shortcut: "Passport Photo Maker",
+        card1_title: "AI Background Remover",
+        card1_desc: "Automatic subject detection with interactive Before/After slider & edge feathering.",
+        card2_title: "Background Changer",
+        card2_desc: "Add solid colors, studio templates, or custom images plus crop, brightness & contrast tools.",
+        card3_title: "Passport Photo Maker",
+        card3_desc: "Official BD, US, UK & Schengen sizes with White/Blue backdrops and 4×6 printable sheets.",
+        card4_title: "Batch BG Remover",
+        card4_desc: "Process multiple product or portrait photos sequentially and export all PNGs in one ZIP.",
+        proc_title: "Removing Background with AI...",
+        proc_sub: "Processing 100% privately on your device. First run downloads the AI model (~40MB cached locally).",
+        remover_heading: "AI Background Remover",
+        remover_sub: "Drag the slider to compare Original vs. Transparent cutout",
+        btn_new_photo: "Upload New Photo",
+        btn_edit_bg: "Change Background",
+        btn_download_png: "Download Transparent PNG",
+        empty_title: "No Image Selected Yet",
+        empty_desc: "Upload an image from your device or load a sample photo to remove its background automatically.",
+        label_original: "Original",
+        label_removed: "Background Removed",
+        refine_title: "Edge & Cutout Refinement",
+        edge_feather: "Edge Smoothness (Feather)",
+        edge_threshold: "Edge Cleanup (Halo Trim)",
+        btn_reset_edges: "Reset Cutout Edges",
+        next_steps_title: "Continue Editing Your Cutout",
+        next_steps_desc: "Place your transparent subject onto a studio backdrop or generate an official passport photo.",
+        changer_heading: "Background Changer & Photo Studio",
+        changer_sub: "Customize background color, templates, subject size/position, crop, brightness & contrast",
+        btn_dl_trans_short: "Transparent PNG",
+        btn_dl_png: "Download PNG",
+        btn_dl_jpg: "Download HD JPG",
+        drag_subject_hint: "Tip: Drag subject directly on canvas to reposition",
+        align_center: "Center",
+        align_bottom: "Align Bottom",
+        align_fit: "Auto Fit",
+        btn_reset_all: "Reset Edits",
+        tab_background: "Background",
+        tab_size_pos: "Size & Crop",
+        tab_adjust: "Photo Adjust",
+        solid_colors_label: "Solid Background Colors",
+        custom_bg_label: "Custom Background Photo",
+        btn_upload_custom_bg: "Upload Background Image from Device",
+        templates_label: "Built-in Studio Templates",
+        crop_ratio_label: "Crop Aspect Ratio",
+        subject_scale: "Subject Size (Scale)",
+        pos_x: "Horizontal Position (X)",
+        pos_y: "Vertical Position (Y)",
+        resize_output_label: "Resize Export Dimensions (px)",
+        width_px: "Width (px)",
+        height_px: "Height (px)",
+        identity_note: "Non-destructive lighting adjustments preserve natural facial features and original image sharpness.",
+        brightness: "Brightness",
+        contrast: "Contrast",
+        saturation: "Color Saturation",
+        bg_blur: "Background Blur (Portrait Bokeh)",
+        btn_reset_filters: "Reset Lighting & Filters",
+        passport_heading: "Official Passport Photo Maker",
+        passport_sub: "Create studio-grade passport photos with White or Blue background & printable 4×6 sheets",
+        btn_dl_passport_jpg: "Download Single JPG",
+        btn_dl_passport_png: "Download PNG",
+        btn_dl_sheet: "Download 4×6 Print Sheet (8 Copies)",
+        show_face_guide: "Show Head Guide",
+        passport_drag_note: "Align your head inside the oval guide. The guide lines will not appear in downloaded photos.",
+        passport_size_label: "1. Select Country / Standard Size (300 DPI)",
+        pp_bd_title: "Bangladesh / International",
+        pp_us_title: "USA / India Square (2×2 in)",
+        pp_uk_title: "UK / Schengen / Europe",
+        pp_stamp_title: "Stamp Size Photo",
+        passport_bg_label: "2. Official Background Color",
+        color_white: "White",
+        color_blue: "Passport Blue",
+        color_sky: "Light Sky",
+        pp_zoom: "Head Zoom / Scale",
+        pp_offset_x: "Horizontal (X)",
+        pp_offset_y: "Vertical (Y)",
+        btn_auto_center: "Auto-Center Face & Shoulders",
+        pp_thin_border: "Add Cut Border",
+        batch_heading: "Batch AI Background Remover",
+        batch_sub: "Upload multiple images, process sequentially (optimized for Android & desktop RAM), and download as ZIP",
+        btn_add_images: "Add Images",
+        btn_process_all: "Process All Queue",
+        btn_download_zip: "Download All (ZIP)",
+        btn_clear_list: "Clear",
+        batch_empty_title: "Select Multiple Photos to Remove Backgrounds",
+        batch_empty_desc: "Choose 2 to 30+ images (JPG, PNG, WebP). Each photo is processed cleanly on your device without server limits.",
+        btn_select_multiple: "Select Multiple Images",
+        about_title: "About MoniR BG Studio",
+        about_p1: "MoniR BG Studio is a next-generation, privacy-first AI photo editing and background removal studio designed for creators, e-commerce sellers, students, and everyday mobile & desktop users. Unlike cloud tools that upload your personal portraits to external servers, MoniR BG Studio executes real neural-network segmentation directly inside your web browser.",
+        about_feat1_t: "100% Zero-Upload Privacy",
+        about_feat1_d: "Your photos never leave your phone or computer. All AI inference and canvas rendering happen locally in memory.",
+        about_feat2_t: "Optimized for Android & PC",
+        about_feat2_d: "Smart texture scaling and sequential batch queues prevent memory spikes on budget Android smartphones while preserving crisp output.",
+        about_feat3_t: "Bilingual Accessibility",
+        about_feat3_d: "Switch seamlessly between English and Bangla (বাংলা) at any stage of your workflow.",
+        faq_heading: "How It Works & Technical Notes",
+        faq_q1: "Why does the first image take a few seconds?",
+        faq_a1: "On your very first photo, your browser downloads and caches the open-source neural segmentation model (~40 MB) from the CDN. Every subsequent photo processes in just 1–3 seconds offline-ready!",
+        faq_q2: "Does this require any paid API key or account?",
+        faq_a2: "No. MoniR BG Studio is 100% free with zero watermarks, zero sign-ups, and zero external paid API dependencies.",
+        footer_privacy: "100% Client-Side AI Processing • Your photos never leave your device."
+      },
+      bn: {
+        tagline: "রিমুভ • চেঞ্জ • ক্রিয়েট",
+        nav_home: "হোম",
+        nav_remover: "ব্যাকগ্রাউন্ড রিমুভার",
+        nav_changer: "ব্যাকগ্রাউন্ড চেঞ্জার",
+        nav_passport: "পাসপোর্ট ফটো মেকার",
+        nav_batch: "ব্যাচ রিমুভার",
+        nav_about: "আমাদের সম্পর্কে",
+        ai_ready: "লোকাল AI প্রস্তুত",
+        hero_badge: "১০০% ফ্রি এবং সুরক্ষিত অন-ডিভাইস AI",
+        hero_title: "Remove Image Background Automatically",
+        hero_subtitle: "আপনার ছবি আপলোড করুন এবং মাত্র কয়েক সেকেন্ডেই ব্যাকগ্রাউন্ড রিমুভ বা পরিবর্তন করুন।",
+        pill_hd: "স্বচ্ছ HD PNG ডাউনলোড",
+        pill_passport: "পাসপোর্ট ফটো স্টুডিও",
+        pill_batch: "ব্যাচ ZIP প্রসেসিং",
+        demo_tag: "এক ক্লিকেই ডেমো দেখুন",
+        demo_desc: "হাতের কাছে ছবি নেই? আমাদের বিল্ট-ইন পোর্ট্রেট বা প্রোডাক্ট স্যাম্পল পরীক্ষা করুন:",
+        sample_portrait: "পোর্ট্রেট স্যাম্পল দেখুন",
+        sample_product: "প্রোডাক্ট স্যাম্পল দেখুন",
+        upload_btn: "ছবি আপলোড করুন",
+        drop_hint: "অথবা ছবি ড্র্যাগ অ্যান্ড ড্রপ করুন, বা Ctrl+V চেপে পেস্ট করুন",
+        supported_formats: "JPG, JPEG, PNG, WebP সাপোর্ট করে • মোবাইল ও কম্পিউটারে সরাসরি চলে",
+        btn_batch_upload: "ব্যাচ আপলোড (একাধিক ছবি)",
+        btn_passport_shortcut: "পাসপোর্ট ফটো মেকার",
+        card1_title: "AI ব্যাকগ্রাউন্ড রিমুভার",
+        card1_desc: "Before/After স্লাইডার এবং এজ স্মুথনেসসহ স্বয়ংক্রিয় সাবজেক্ট ডিটেকশন।",
+        card2_title: "ব্যাকগ্রাউন্ড চেঞ্জার",
+        card2_desc: "সলিড কালার, স্টুডিও টেমপ্লেট বা নিজের ব্যাকগ্রাউন্ড যোগ করুন, সাথে ক্রপ ও ব্রাইটনেস এডিটিং।",
+        card3_title: "পাসপোর্ট ফটো মেকার",
+        card3_desc: "বাংলাদেশ, USA, UK ও সেনজেন সাইজ, সাদা/নীল ব্যাকগ্রাউন্ড এবং ৪×৬ প্রিন্ট শিট।",
+        card4_title: "ব্যাচ ব্যাকগ্রাউন্ড রিমুভার",
+        card4_desc: "একসাথে অনেকগুলো ছবির ব্যাকগ্রাউন্ড রিমুভ করুন এবং একটি ZIP ফাইলে ডাউনলোড করুন।",
+        proc_title: "AI দিয়ে ব্যাকগ্রাউন্ড রিমুভ হচ্ছে...",
+        proc_sub: "আপনার ডিভাইসেই ১০০% গোপনীয়তার সাথে কাজ চলছে। প্রথমবার AI মডেল (~৪০MB) ডাউনলোড হয়ে সেভ থাকবে।",
+        remover_heading: "AI ব্যাকগ্রাউন্ড রিমুভার",
+        remover_sub: "আসল ছবি এবং ব্যাকগ্রাউন্ড রিমুভ করা ছবির পার্থক্য দেখতে স্লাইডার টানুন",
+        btn_new_photo: "নতুন ছবি আপলোড",
+        btn_edit_bg: "ব্যাকগ্রাউন্ড পরিবর্তন",
+        btn_download_png: "স্বচ্ছ PNG ডাউনলোড",
+        empty_title: "এখনও কোনো ছবি নির্বাচন করা হয়নি",
+        empty_desc: "স্বয়ংক্রিয়ভাবে ব্যাকগ্রাউন্ড রিমুভ করতে আপনার ডিভাইস থেকে ছবি আপলোড করুন বা স্যাম্পল ব্যবহার করুন।",
+        label_original: "আসল ছবি",
+        label_removed: "ব্যাকগ্রাউন্ড রিমুভড",
+        refine_title: "এজ ও কাটআউট ফিনিশিং",
+        edge_feather: "কিনারা মসৃণতা (Feather)",
+        edge_threshold: "হ্যালো ক্লিনআপ (Edge Trim)",
+        btn_reset_edges: "কাটআউট রিসেট করুন",
+        next_steps_title: "পরবর্তী এডিটিং চালিয়ে যান",
+        next_steps_desc: "আপনার ছবির পেছনে নতুন স্টুডিও ব্যাকগ্রাউন্ড বসান অথবা পাসপোর্ট সাইজ ছবি তৈরি করুন।",
+        changer_heading: "ব্যাকগ্রাউন্ড চেঞ্জার ও ফটো স্টুডিও",
+        changer_sub: "ব্যাকগ্রাউন্ড রঙ, টেমপ্লেট, ছবির সাইজ/পজিশন, ক্রপ, ব্রাইটনেস এবং কনট্রাস্ট ঠিক করুন",
+        btn_dl_trans_short: "স্বচ্ছ PNG",
+        btn_dl_png: "PNG ডাউনলোড",
+        btn_dl_jpg: "HD JPG ডাউনলোড",
+        drag_subject_hint: "টিপস: ছবির পজিশন সরাতে ক্যানভাসের ওপর সরাসরি ড্র্যাগ করুন",
+        align_center: "মাঝখানে আনুন",
+        align_bottom: "নিচে বসান",
+        align_fit: "অটো ফিট",
+        btn_reset_all: "সব রিসেট",
+        tab_background: "ব্যাকগ্রাউন্ড",
+        tab_size_pos: "সাইজ ও ক্রপ",
+        tab_adjust: "ফটো অ্যাডজাস্ট",
+        solid_colors_label: "সলিড ব্যাকগ্রাউন্ড রঙ",
+        custom_bg_label: "নিজের ব্যাকগ্রাউন্ড ছবি",
+        btn_upload_custom_bg: "ডিভাইস থেকে ব্যাকগ্রাউন্ড ছবি আপলোড করুন",
+        templates_label: "বিল্ট-ইন স্টুডিও টেমপ্লেট",
+        crop_ratio_label: "ক্রপ অনুপাত (Aspect Ratio)",
+        subject_scale: "ছবির সাইজ (Scale)",
+        pos_x: "ডানে-বামে পজিশন (X)",
+        pos_y: "উপরে-নিচে পজিশন (Y)",
+        resize_output_label: "আউটপুট রেজোলিউশন পরিবর্তন (px)",
+        width_px: "প্রস্থ (Width px)",
+        height_px: "উচ্চতা (Height px)",
+        identity_note: "এই লাইটিং অ্যাডজাস্টমেন্ট আপনার মুখের স্বাভাবিক গঠন ও ছবির আসল মান সম্পূর্ণ অক্ষুণ্ণ রাখে।",
+        brightness: "ব্রাইটনেস (Brightness)",
+        contrast: "কনট্রাস্ট (Contrast)",
+        saturation: "কালার স্যাচুরেশন",
+        bg_blur: "ব্যাকগ্রাউন্ড ব্লার (Portrait Bokeh)",
+        btn_reset_filters: "ফিল্টার রিসেট করুন",
+        passport_heading: "অফিসিয়াল পাসপোর্ট ফটো মেকার",
+        passport_sub: "সাদা বা নীল ব্যাকগ্রাউন্ডসহ স্টুডিও মানের পাসপোর্ট ছবি এবং ৪×৬ প্রিন্ট শিট তৈরি করুন",
+        btn_dl_passport_jpg: "সিঙ্গেল JPG ডাউনলোড",
+        btn_dl_passport_png: "PNG ডাউনলোড",
+        btn_dl_sheet: "৪×৬ প্রিন্ট শিট (৮ কপি)",
+        show_face_guide: "ফেস গাইড দেখান",
+        passport_drag_note: "ডিম্বাকৃতি গাইডের ভেতরে মাথা ও কাঁধ ঠিকভাবে বসান। ডাউনলোড করা ছবিতে গাইড লাইন থাকবে না।",
+        passport_size_label: "১. দেশ / স্ট্যান্ডার্ড সাইজ নির্বাচন করুন (300 DPI)",
+        pp_bd_title: "বাংলাদেশ / আন্তর্জাতিক",
+        pp_us_title: "USA / ইন্ডিয়া স্কয়ার (২×২ ইঞ্চি)",
+        pp_uk_title: "UK / সেনজেন / ইউরোপ",
+        pp_stamp_title: "স্ট্যাম্প সাইজ ফটো",
+        passport_bg_label: "২. অফিসিয়াল ব্যাকগ্রাউন্ড রঙ",
+        color_white: "সাদা (White)",
+        color_blue: "পাসপোর্ট নীল",
+        color_sky: "হালকা আকাশী",
+        pp_zoom: "জুম / সাইজ",
+        pp_offset_x: "ডানে-বামে (X)",
+        pp_offset_y: "উপরে-নিচে (Y)",
+        btn_auto_center: "অটো-সেন্টার ফেস",
+        pp_thin_border: "বর্ডার যুক্ত করুন",
+        batch_heading: "ব্যাচ AI ব্যাকগ্রাউন্ড রিমুভার",
+        batch_sub: "একাধিক ছবি আপলোড করুন, ধাপে ধাপে প্রসেস করুন এবং একসাথে ZIP হিসেবে ডাউনলোড করুন",
+        btn_add_images: "আরও ছবি যোগ করুন",
+        btn_process_all: "সবগুলো প্রসেস করুন",
+        btn_download_zip: "সব ডাউনলোড (ZIP)",
+        btn_clear_list: "মুছে ফেলুন",
+        batch_empty_title: "ব্যাকগ্রাউন্ড রিমুভ করতে একাধিক ছবি নির্বাচন করুন",
+        batch_empty_desc: "২ থেকে ৩০+ ছবি (JPG, PNG, WebP) নির্বাচন করুন। প্রতিটি ছবি আপনার ডিভাইসেই নিরাপদে প্রসেস হবে।",
+        btn_select_multiple: "একাধিক ছবি নির্বাচন করুন",
+        about_title: "MoniR BG Studio সম্পর্কে",
+        about_p1: "MoniR BG Studio হলো একটি আধুনিক, প্রাইভেসি-ফার্স্ট AI ফটো এডিটিং এবং ব্যাকগ্রাউন্ড রিমুভাল স্টুডিও। সাধারণ ক্লাউড ওয়েবসাইটের মতো আপনার ব্যক্তিগত ছবি কোনো সার্ভারে আপলোড না করেই এটি সরাসরি আপনার ব্রাউজারে নিউরাল-নেটওয়ার্ক AI দিয়ে কাজ করে।",
+        about_feat1_t: "১০০% জিরো-আপলোড প্রাইভেসি",
+        about_feat1_d: "আপনার ছবি কখনোই আপনার ফোন বা কম্পিউটারের বাইরে যায় না। সব প্রসেসিং আপনার ডিভাইসেই সম্পন্ন হয়।",
+        about_feat2_t: "অ্যান্ড্রয়েড ও পিসির জন্য অপ্টিমাইজড",
+        about_feat2_d: "কম র‍্যামের অ্যান্ড্রয়েড ফোনেও যেন স্মুথলি চলে সেজন্য স্মার্ট মেমোরি অপ্টিমাইজেশন ব্যবহার করা হয়েছে।",
+        about_feat3_t: "বাংলা ও ইংরেজি সাপোর্ট",
+        about_feat3_d: "যেকোনো সময় এক ক্লিকেই সম্পূর্ণ ইন্টারফেস বাংলা এবং ইংরেজিতে পরিবর্তন করা যায়।",
+        faq_heading: "কীভাবে কাজ করে ও প্রযুক্তিগত তথ্য",
+        faq_q1: "প্রথম ছবি প্রসেস হতে কয়েক সেকেন্ড সময় লাগে কেন?",
+        faq_a1: "প্রথমবার ব্যবহারের সময় আপনার ব্রাউজার ওপেন-সোর্স AI মডেল (~৪০ MB) ডাউনলোড করে ক্যাশ মেমোরিতে সেভ রাখে। এরপর প্রতিটি ছবি মাত্র ১-৩ সেকেন্ডেই হয়ে যাবে!",
+        faq_q2: "এর জন্য কি কোনো পেইড API বা অ্যাকাউন্ট প্রয়োজন?",
+        faq_a2: "না। MoniR BG Studio সম্পূর্ণ ফ্রি, কোনো ওয়াটারমার্ক বা সাইন-আপ ছাড়াই ব্যবহার করা যায়।",
+        footer_privacy: "১০০% অন-ডিভাইস AI প্রসেসিং • আপনার ছবি সম্পূর্ণ নিরাপদ।"
+      }
+    };
+
+    window.currentLang = 'en';
+
+    function setLanguage(lang) {
+      window.currentLang = lang;
+      document.documentElement.lang = lang;
+
+      const enBtn = document.getElementById('langEnBtn');
+      const bnBtn = document.getElementById('langBnBtn');
+      if (lang === 'en') {
+        enBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-blue-600 text-white shadow-xs';
+        bnBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900';
+      } else {
+        bnBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-blue-600 text-white shadow-xs';
+        enBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900';
+      }
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[lang] && I18N[lang][key]) {
+          el.textContent = I18N[lang][key];
+        }
+      });
+    }
+
+    // =========================================================================
+    // 2. APPLICATION STATE & MEMORY MANAGEMENT
+    // =========================================================================
+    const state = {
+      activeSection: 'home',
+      fileName: 'monir-bg-studio',
+      originalImg: null,          // HTMLImageElement (full res)
+      rawCutoutCanvas: null,      // Offscreen Canvas holding raw AI PNG cutout
+      refinedCutoutCanvas: null,  // Offscreen Canvas after feather/threshold refinement
+      feather: 0,
+      threshold: 0,
+
+      // Background Changer & Editor State
+      editor: {
+        bgType: 'color',          // 'transparent' | 'color' | 'template' | 'image'
+        bgColor: '#FFFFFF',
+        bgTemplateId: null,
+        bgImage: null,            // HTMLImageElement
+        aspect: 'original',
+        width: 1080,
+        height: 1080,
+        scale: 1,
+        offsetX: 0,
+        offsetY: 0,
+        brightness: 100,
+        contrast: 100,
+        saturation: 100,
+        bgBlur: 0,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0
+      },
+
+      // Passport Maker State
+      passport: {
+        preset: 'bd',
+        mmW: 45,
+        mmH: 55,
+        pxW: 531,
+        pxH: 650,
+        bgColor: '#1E62D0',
+        zoom: 1,
+        offsetX: 0,
+        offsetY: 0,
+        brightness: 102,
+        contrast: 102,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0
+      },
+
+      // Batch Queue State
+      batch: [] // { id, file, name, origUrl, cutoutUrl, status: 'queued'|'processing'|'done'|'error', progress: 0 }
+    };
+
+    const PASSPORT_PRESETS = {
+      bd:    { mmW: 45, mmH: 55, pxW: 531, pxH: 650 },
+      us:    { mmW: 51, mmH: 51, pxW: 600, pxH: 600 },
+      uk:    { mmW: 35, mmH: 45, pxW: 413, pxH: 531 },
+      stamp: { mmW: 20, mmH: 25, pxW: 236, pxH: 295 }
+    };
+
+    // Built-in Studio Background Templates (Drawn procedurally at any HD resolution)
+    const STUDIO_TEMPLATES = [
+      { id: 'studio_blue', name: 'Studio Blue', draw: (ctx, w, h) => {
+        const g = ctx.createRadialGradient(w*0.5, h*0.42, w*0.05, w*0.5, h*0.5, Math.max(w,h)*0.75);
+        g.addColorStop(0, '#60a5fa'); g.addColorStop(0.55, '#2563eb'); g.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      }},
+      { id: 'soft_white', name: 'Clean Cyclorama', draw: (ctx, w, h) => {
+        const g = ctx.createRadialGradient(w*0.5, h*0.4, w*0.1, w*0.5, h*0.5, Math.max(w,h)*0.8);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#f1f5f9'); g.addColorStop(1, '#cbd5e1');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      }},
+      { id: 'warm_sunset', name: 'Warm Glow', draw: (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#ffedd5'); g.addColorStop(0.5, '#fdba74'); g.addColorStop(1, '#f97316');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      }},
+      { id: 'corporate_slate', name: 'Corporate Grey', draw: (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#475569'); g.addColorStop(0.5, '#334155'); g.addColorStop(1, '#0f172a');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      }},
+      { id: 'sky_bokeh', name: 'Soft Sky Bokeh', draw: (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#bae6fd'); g.addColorStop(0.6, '#e0f2fe'); g.addColorStop(1, '#f0fdf4');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        [[0.2,0.25,0.12],[0.78,0.2,0.16],[0.82,0.65,0.11],[0.18,0.72,0.14]].forEach(([bx,by,br]) => {
+          ctx.beginPath(); ctx.arc(w*bx, h*by, Math.min(w,h)*br, 0, Math.PI*2); ctx.fill();
+        });
+      }},
+      { id: 'royal_indigo', name: 'Royal Purple', draw: (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#4f46e5'); g.addColorStop(0.5, '#7c3aed'); g.addColorStop(1, '#312e81');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      }}
+    ];
+
+    // =========================================================================
+    // 3. NAVIGATION & UI HELPERS
+    // =========================================================================
+    function switchSection(secId) {
+      state.activeSection = secId;
+      document.querySelectorAll('.app-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`section-${secId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        if (btn.getAttribute('data-nav') === secId) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+
+      if (secId === 'changer') renderEditorCanvas();
+      if (secId === 'passport') renderPassportCanvas();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${msg}</span><button onclick="this.parentElement.remove()" class="opacity-75 hover:opacity-100 font-bold">✕</button>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    function setProcessingModal(visible, title = '', stage = '', pct = 0) {
+      const overlay = document.getElementById('processingOverlay');
+      if (!visible) {
+        overlay.classList.add('hidden');
+        return;
+      }
+      overlay.classList.remove('hidden');
+      if (title) document.getElementById('procTitle').textContent = title;
+      if (stage) document.getElementById('procStageText').textContent = stage;
+      document.getElementById('procProgressBar').style.width = `${pct}%`;
+      document.getElementById('procPercentText').textContent = `${pct}%`;
+    }
+
+    window.loadImageElement = function(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    };
+
+    // Optimize huge mobile camera photos (e.g. 12MP+) down to safe max 2200px edge so low-end Android RAM never crashes
+    function normalizeImageForDevice(img, maxDim = 2200) {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      if (w <= maxDim && h <= maxDim) return img;
+      const scale = maxDim / Math.max(w, h);
+      const c = document.createElement('canvas');
+      c.width = Math.round(w * scale);
+      c.height = Math.round(h * scale);
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      const resizedImg = new Image();
+      resizedImg.src = c.toDataURL('image/jpeg', 0.95);
+      return resizedImg;
+    }
+
+    // =========================================================================
+    // 4. SINGLE IMAGE UPLOAD, SAMPLE GENERATOR & AI PROCESSING PIPELINE
+    // =========================================================================
+    function triggerSingleUpload(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('singleImageInput').click();
+    }
+
+    function triggerBatchUpload() {
+      document.getElementById('batchImagesInput').click();
+    }
+
+    document.getElementById('singleImageInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      await handleSingleFileUpload(file);
+      e.target.value = '';
+    });
+
+    // Drag & Drop on Hero Zone
+    const heroDropZone = document.getElementById('heroDropZone');
+    heroDropZone.addEventListener('click', () => triggerSingleUpload());
+    heroDropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      heroDropZone.classList.add('border-blue-600', 'bg-blue-50/40');
+    });
+    heroDropZone.addEventListener('dragleave', () => {
+      heroDropZone.classList.remove('border-blue-600', 'bg-blue-50/40');
+    });
+    heroDropZone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      heroDropZone.classList.remove('border-blue-600', 'bg-blue-50/40');
+      const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+      if (files.length > 1) {
+        addFilesToBatch(files);
+        switchSection('batch');
+      } else if (files.length === 1) {
+        await handleSingleFileUpload(files[0]);
+      }
+    });
+
+    // Global Clipboard Paste (Ctrl+V) Support
+    window.addEventListener('paste', async (e) => {
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            showToast(window.currentLang === 'bn' ? 'ক্লিপবোর্ড থেকে ছবি পাওয়া গেছে!' : 'Image pasted from clipboard!', 'info');
+            await handleSingleFileUpload(file);
+            break;
+          }
+        }
+      }
+    });
+
+    async function handleSingleFileUpload(file) {
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+      if (!validTypes.includes(file.type)) {
+        showToast(window.currentLang === 'bn' ? 'শুধুমাত্র JPG, PNG বা WebP ফাইল আপলোড করুন।' : 'Please upload a valid JPG, JPEG, PNG, or WebP image.', 'error');
+        return;
+      }
+
+      state.fileName = file.name.replace(/\.[^/.]+$/, '') || 'monir-bg-studio';
+      const objectUrl = URL.createObjectURL(file);
+
+      try {
+        setProcessingModal(
+          true,
+          window.currentLang === 'bn' ? 'AI দিয়ে ব্যাকগ্রাউন্ড রিমুভ হচ্ছে...' : 'Removing Background with AI...',
+          window.currentLang === 'bn' ? 'ছবি লোড হচ্ছে...' : 'Loading image into studio...',
+          10
+        );
+
+        let img = await window.loadImageElement(objectUrl);
+        if (img.naturalWidth > 2200 || img.naturalHeight > 2200) {
+          img = normalizeImageForDevice(img, 2200);
+          await new Promise(r => { if (img.complete) r(); else img.onload = r; });
+        }
+        state.originalImg = img;
+
+        // Convert normalized image to blob for AI engine
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = img.naturalWidth || img.width;
+        tempCanvas.height = img.naturalHeight || img.height;
+        tempCanvas.getContext('2d').drawImage(img, 0, 0);
+        const inputBlob = await new Promise(res => tempCanvas.toBlob(res, 'image/jpeg', 0.95));
+
+        const cutoutBlob = await window.runRealAIBackgroundRemoval(inputBlob, (stage, pct) => {
+          const stageLabel = stage.includes('fetch')
+            ? (window.currentLang === 'bn' ? 'AI মডেল ডাউনলোড হচ্ছে (প্রথমবার)...' : 'Downloading AI neural model (cached locally)...')
+            : (window.currentLang === 'bn' ? 'ব্যাকগ্রাউন্ড আলাদা করা হচ্ছে...' : 'Segmenting foreground subject...');
+          setProcessingModal(true, null, stageLabel, pct);
+        });
+
+        const cutoutUrl = URL.createObjectURL(cutoutBlob);
+        const cutoutImg = await window.loadImageElement(cutoutUrl);
+
+        // Store raw AI cutout onto offscreen canvas
+        const rawC = document.createElement('canvas');
+        rawC.width = cutoutImg.naturalWidth || cutoutImg.width;
+        rawC.height = cutoutImg.naturalHeight || cutoutImg.height;
+        rawC.getContext('2d').drawImage(cutoutImg, 0, 0);
+        state.rawCutoutCanvas = rawC;
+
+        URL.revokeObjectURL(objectUrl);
+        URL.revokeObjectURL(cutoutUrl);
+
+        // Reset refinements & setup studios
+        state.feather = 0;
+        state.threshold = 0;
+        document.getElementById('edgeFeatherSlider').value = 0;
+        document.getElementById('edgeThresholdSlider').value = 0;
+        document.getElementById('featherValLabel').textContent = '0 px';
+        document.getElementById('thresholdValLabel').textContent = '0%';
+
+        applyEdgeRefinement();
+        initializeStudiosForNewImage();
+
+        setProcessingModal(false);
+        switchSection('remover');
+        showToast(window.currentLang === 'bn' ? 'ব্যাকগ্রাউন্ড সফলভাবে রিমুভ হয়েছে!' : 'Background removed automatically!', 'success');
+      } catch (err) {
+        console.error(err);
+        setProcessingModal(false);
+        showToast(window.currentLang === 'bn' ? 'ছবি প্রসেস করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।' : 'Error processing image. Please try another photo.', 'error');
+      }
+    }
+
+    // Generate clean studio sample images on-the-fly (CORS-free, works offline & online)
+    async function loadSampleImage(type) {
+      const c = document.createElement('canvas');
+      c.width = 900;
+      c.height = 1000;
+      const ctx = c.getContext('2d');
+
+      // Rich textured backdrop so AI removal is genuinely demonstrated
+      const bgGrad = ctx.createLinearGradient(0, 0, 900, 1000);
+      if (type === 'portrait') {
+        bgGrad.addColorStop(0, '#94a3b8');
+        bgGrad.addColorStop(0.5, '#cbd5e1');
+        bgGrad.addColorStop(1, '#64748b');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, 900, 1000);
+
+        // Subtle office window lines in background
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(80, 90, 260, 420);
+        ctx.fillRect(560, 90, 260, 420);
+
+        // Studio Portrait Subject (Blazer, Shirt, Face, Hair)
+        // Suit Shoulders
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(180, 1000);
+        ctx.quadraticCurveTo(210, 680, 450, 670);
+        ctx.quadraticCurveTo(690, 680, 720, 1000);
+        ctx.fill();
+
+        // White Collar & Tie
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(385, 675);
+        ctx.lineTo(450, 840);
+        ctx.lineTo(515, 675);
+        ctx.fill();
+
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.moveTo(436, 705);
+        ctx.lineTo(464, 705);
+        ctx.lineTo(472, 835);
+        ctx.lineTo(450, 865);
+        ctx.lineTo(428, 835);
+        ctx.fill();
+
+        // Neck
+        ctx.fillStyle = '#e0ac8b';
+        ctx.fillRect(408, 565, 84, 125);
+
+        // Head
+        ctx.fillStyle = '#eab696';
+        ctx.beginPath();
+        ctx.ellipse(450, 440, 118, 152, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hair
+        ctx.fillStyle = '#1e1b18';
+        ctx.beginPath();
+        ctx.arc(450, 395, 126, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.quadraticCurveTo(575, 440, 560, 470);
+        ctx.quadraticCurveTo(535, 355, 450, 355);
+        ctx.quadraticCurveTo(365, 355, 340, 470);
+        ctx.quadraticCurveTo(325, 440, 332, 395);
+        ctx.fill();
+
+        // Eyes, Brows & Smile
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.arc(405, 435, 11, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(495, 435, 11, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#9a5b42'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(450, 495, 34, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+      } else {
+        // Product Sample (Modern Sneaker / Camera Bottle on Studio Table)
+        bgGrad.addColorStop(0, '#fde68a');
+        bgGrad.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, 900, 1000);
+
+        // Table surface
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(0, 720, 900, 280);
+
+        // Modern Studio Headphones Product
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 42;
+        ctx.beginPath();
+        ctx.arc(450, 470, 230, Math.PI, 0);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.arc(450, 470, 230, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+
+        // Ear Cups
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(185, 450, 85, 185, 40); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(630, 450, 85, 185, 40); ctx.fill();
+
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath(); ctx.roundRect(165, 475, 32, 135, 16); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(703, 475, 32, 135, 16); ctx.fill();
+      }
+
+      c.toBlob(async (blob) => {
+        const file = new File([blob], `monir-sample-${type}.png`, { type: 'image/png' });
+        await handleSingleFileUpload(file);
+      }, 'image/png');
+    }
+
+    // Draw mini preview in Hero card
+    function drawHeroMiniPreview() {
+      const c = document.getElementById('heroMiniDemoCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 160, 160);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(80, 155, 52, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#eab696';
+      ctx.beginPath(); ctx.arc(80, 68, 28, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(80, 58, 29, Math.PI, 0); ctx.fill();
+    }
+
+    // =========================================================================
+    // 5. SECTION 2: BEFORE/AFTER SLIDER & EDGE REFINEMENT
+    // =========================================================================
+    function applyEdgeRefinement() {
+      if (!state.rawCutoutCanvas) return;
+      const feather = parseFloat(document.getElementById('edgeFeatherSlider').value);
+      const threshold = parseInt(document.getElementById('edgeThresholdSlider').value, 10);
+      state.feather = feather;
+      state.threshold = threshold;
+
+      document.getElementById('featherValLabel').textContent = `${feather} px`;
+      document.getElementById('thresholdValLabel').textContent = `${threshold}%`;
+
+      const w = state.rawCutoutCanvas.width;
+      const h = state.rawCutoutCanvas.height;
+
+      const outC = document.createElement('canvas');
+      outC.width = w;
+      outC.height = h;
+      const ctx = outC.getContext('2d');
+
+      if (feather > 0) {
+        ctx.filter = `blur(${feather}px)`;
+      }
+      ctx.drawImage(state.rawCutoutCanvas, 0, 0);
+      ctx.filter = 'none';
+
+      if (threshold !== 0) {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+        const shift = threshold * 2.2;
+        for (let i = 3; i < data.length; i += 4) {
+          if (data[i] > 0 && data[i] < 255) {
+            data[i] = Math.min(255, Math.max(0, data[i] - shift));
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      state.refinedCutoutCanvas = outC;
+      renderRemoverComparisonCanvases();
+      if (state.activeSection === 'changer') renderEditorCanvas();
+      if (state.activeSection === 'passport') renderPassportCanvas();
+    }
+
+    function resetEdgeRefinement() {
+      document.getElementById('edgeFeatherSlider').value = 0;
+      document.getElementById('edgeThresholdSlider').value = 0;
+      applyEdgeRefinement();
+    }
+
+    function renderRemoverComparisonCanvases() {
+      if (!state.originalImg || !state.refinedCutoutCanvas) return;
+      document.getElementById('removerEmptyState').classList.add('hidden');
+      document.getElementById('removerWorkspace').classList.remove('hidden');
+
+      const w = state.refinedCutoutCanvas.width;
+      const h = state.refinedCutoutCanvas.height;
+      document.getElementById('imageResolutionBadge').textContent = `${w} × ${h} px`;
+
+      const origC = document.getElementById('removerOriginalCanvas');
+      const resC = document.getElementById('removerResultCanvas');
+      origC.width = w; origC.height = h;
+      resC.width = w; resC.height = h;
+
+      origC.getContext('2d').drawImage(state.originalImg, 0, 0, w, h);
+      resC.getContext('2d').drawImage(state.refinedCutoutCanvas, 0, 0, w, h);
+    }
+
+    function updateComparePosition(pct) {
+      const clamped = Math.min(100, Math.max(0, Number(pct)));
+      document.getElementById('compareOriginalWrapper').style.clipPath = `inset(0 ${100 - clamped}% 0 0)`;
+      document.getElementById('compareDivider').style.left = `${clamped}%`;
+      document.getElementById('compareRangeSlider').value = clamped;
+    }
+
+    // Pointer drag support for Before/After divider
+    (function initCompareSliderDrag() {
+      const container = document.getElementById('compareContainer');
+      let dragging = false;
+
+      const handleMove = (clientX) => {
+        const rect = container.getBoundingClientRect();
+        const pct = ((clientX - rect.left) / rect.width) * 100;
+        updateComparePosition(pct);
+      };
+
+      container.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        handleMove(e.clientX);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (dragging) handleMove(e.clientX);
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+    })();
+
+    // =========================================================================
+    // 6. SECTION 3: BACKGROUND CHANGER & PHOTO EDITOR
+    // =========================================================================
+    function buildStudioTemplateThumbnails() {
+      const grid = document.getElementById('bgTemplatesGrid');
+      grid.innerHTML = '';
+      STUDIO_TEMPLATES.forEach(tpl => {
+        const btn = document.createElement('button');
+        btn.className = 'group relative rounded-xl overflow-hidden border-2 border-slate-200 hover:border-blue-600 focus:outline-none transition-all aspect-4/3';
+        btn.title = tpl.name;
+        btn.onclick = () => setEditorBg('template', tpl.id);
+
+        const thumbC = document.createElement('canvas');
+        thumbC.width = 160; thumbC.height = 120;
+        tpl.draw(thumbC.getContext('2d'), 160, 120);
+        thumbC.className = 'w-full h-full object-cover';
+
+        const label = document.createElement('span');
+        label.className = 'absolute inset-x-0 bottom-0 bg-slate-900/65 text-white text-[10px] font-semibold py-0.5 px-1 truncate';
+        label.textContent = tpl.name;
+
+        btn.appendChild(thumbC);
+        btn.appendChild(label);
+        grid.appendChild(btn);
+      });
+    }
+
+    function switchEditorTab(tabName) {
+      ['bg', 'position', 'adjust'].forEach(t => {
+        document.getElementById(`edTab-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`edTabBtn-${t}`);
+        if (t === tabName) {
+          btn.className = 'py-3.5 text-xs sm:text-sm font-bold text-blue-600 border-b-2 border-blue-600 bg-white transition-all';
+        } else {
+          btn.className = 'py-3.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition-all';
+        }
+      });
+    }
+
+    function initializeStudiosForNewImage() {
+      if (!state.refinedCutoutCanvas) return;
+      const w = state.refinedCutoutCanvas.width;
+      const h = state.refinedCutoutCanvas.height;
+
+      state.editor.aspect = 'original';
+      state.editor.width = w;
+      state.editor.height = h;
+      state.editor.scale = 1;
+      state.editor.offsetX = 0;
+      state.editor.offsetY = 0;
+
+      document.getElementById('exportWidthInput').value = w;
+      document.getElementById('exportHeightInput').value = h;
+      document.getElementById('edScaleSlider').value = 100;
+      document.getElementById('edPosXSlider').value = 0;
+      document.getElementById('edPosYSlider').value = 0;
+
+      autoCenterPassportSubject();
+      renderEditorCanvas();
+      renderPassportCanvas();
+    }
+
+    function setEditorBg(type, value = null) {
+      state.editor.bgType = type;
+      if (type === 'color') state.editor.bgColor = value;
+      if (type === 'template') state.editor.bgTemplateId = value;
+      renderEditorCanvas();
+    }
+
+    document.getElementById('customBgInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      try {
+        const bgImg = await window.loadImageElement(url);
+        state.editor.bgType = 'image';
+        state.editor.bgImage = bgImg;
+        renderEditorCanvas();
+        showToast(window.currentLang === 'bn' ? 'কাস্টম ব্যাকগ্রাউন্ড যুক্ত হয়েছে!' : 'Custom background applied!', 'success');
+      } catch {
+        showToast('Failed to load background image.', 'error');
+      }
+      e.target.value = '';
+    });
+
+    function setEditorAspect(aspect) {
+      state.editor.aspect = aspect;
+      document.querySelectorAll('.aspect-btn').forEach(btn => {
+        if (btn.getAttribute('data-aspect') === aspect) {
+          btn.className = 'aspect-btn py-2 rounded-lg bg-blue-600 text-white text-xs font-bold';
+        } else {
+          btn.className = 'aspect-btn py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold';
+        }
+      });
+
+      const base = state.refinedCutoutCanvas ? Math.max(state.refinedCutoutCanvas.width, state.refinedCutoutCanvas.height) : 1080;
+      let newW = base, newH = base;
+      if (aspect === 'original' && state.refinedCutoutCanvas) {
+        newW = state.refinedCutoutCanvas.width;
+        newH = state.refinedCutoutCanvas.height;
+      } else if (aspect === '1:1') {
+        newW = base; newH = base;
+      } else if (aspect === '4:5') {
+        newW = Math.round(base * 0.8); newH = base;
+      } else if (aspect === '3:4') {
+        newW = Math.round(base * 0.75); newH = base;
+      } else if (aspect === '16:9') {
+        newW = base; newH = Math.round(base * (9 / 16));
+      }
+
+      state.editor.width = newW;
+      state.editor.height = newH;
+      document.getElementById('exportWidthInput').value = newW;
+      document.getElementById('exportHeightInput').value = newH;
+      renderEditorCanvas();
+    }
+
+    function applyCustomExportResize(changedAxis) {
+      const wInput = document.getElementById('exportWidthInput');
+      const hInput = document.getElementById('exportHeightInput');
+      let w = Math.min(4096, Math.max(100, parseInt(wInput.value, 10) || 1080));
+      let h = Math.min(4096, Math.max(100, parseInt(hInput.value, 10) || 1080));
+      state.editor.width = w;
+      state.editor.height = h;
+      renderEditorCanvas();
+    }
+
+    function updateEditorTransformFromSliders() {
+      const scalePct = parseInt(document.getElementById('edScaleSlider').value, 10);
+      const x = parseInt(document.getElementById('edPosXSlider').value, 10);
+      const y = parseInt(document.getElementById('edPosYSlider').value, 10);
+
+      state.editor.scale = scalePct / 100;
+      state.editor.offsetX = x;
+      state.editor.offsetY = y;
+
+      document.getElementById('edScaleVal').textContent = `${scalePct}%`;
+      document.getElementById('edPosXVal').textContent = `${x} px`;
+      document.getElementById('edPosYVal').textContent = `${y} px`;
+      renderEditorCanvas();
+    }
+
+    function alignEditorSubject(mode) {
+      if (!state.refinedCutoutCanvas) return;
+      const cw = state.editor.width;
+      const ch = state.editor.height;
+      const sw = state.refinedCutoutCanvas.width;
+      const sh = state.refinedCutoutCanvas.height;
+
+      if (mode === 'center') {
+        state.editor.offsetX = 0;
+        state.editor.offsetY = 0;
+      } else if (mode === 'fit') {
+        const fitScale = Math.min((cw * 0.9) / sw, (ch * 0.9) / sh);
+        state.editor.scale = Number(fitScale.toFixed(2));
+        state.editor.offsetX = 0;
+        state.editor.offsetY = 0;
+      } else if (mode === 'bottom') {
+        const drawH = sh * state.editor.scale;
+        state.editor.offsetX = 0;
+        state.editor.offsetY = Math.round((ch - drawH) / 2);
+      }
+
+      document.getElementById('edScaleSlider').value = Math.round(state.editor.scale * 100);
+      document.getElementById('edPosXSlider').value = state.editor.offsetX;
+      document.getElementById('edPosYSlider').value = state.editor.offsetY;
+      updateEditorTransformFromSliders();
+    }
+
+    function updateEditorFilters() {
+      state.editor.brightness = parseInt(document.getElementById('edBrightSlider').value, 10);
+      state.editor.contrast = parseInt(document.getElementById('edContrastSlider').value, 10);
+      state.editor.saturation = parseInt(document.getElementById('edSatSlider').value, 10);
+      state.editor.bgBlur = parseInt(document.getElementById('edBgBlurSlider').value, 10);
+
+      document.getElementById('edBrightVal').textContent = `${state.editor.brightness}%`;
+      document.getElementById('edContrastVal').textContent = `${state.editor.contrast}%`;
+      document.getElementById('edSatVal').textContent = `${state.editor.saturation}%`;
+      document.getElementById('edBgBlurVal').textContent = `${state.editor.bgBlur} px`;
+      renderEditorCanvas();
+    }
+
+    function resetEditorFilters() {
+      document.getElementById('edBrightSlider').value = 100;
+      document.getElementById('edContrastSlider').value = 100;
+      document.getElementById('edSatSlider').value = 100;
+      document.getElementById('edBgBlurSlider').value = 0;
+      updateEditorFilters();
+    }
+
+    function resetEditorTransforms() {
+      resetEditorFilters();
+      state.editor.bgType = 'color';
+      state.editor.bgColor = '#FFFFFF';
+      initializeStudiosForNewImage();
+    }
+
+    function renderEditorCanvas(targetCanvas = null, forceTransparent = false) {
+      const canvas = targetCanvas || document.getElementById('editorMainCanvas');
+      const w = state.editor.width;
+      const h = state.editor.height;
+      canvas.width = w;
+      canvas.height = h;
+
+      if (!targetCanvas) {
+        document.getElementById('editorDimensionsLabel').textContent = `${w} × ${h} px`;
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Draw Background Layer (unless exporting transparent PNG)
+      if (!forceTransparent && state.editor.bgType !== 'transparent') {
+        ctx.save();
+        if (state.editor.bgBlur > 0) {
+          ctx.filter = `blur(${state.editor.bgBlur}px)`;
+        }
+        if (state.editor.bgType === 'color') {
+          ctx.fillStyle = state.editor.bgColor;
+          ctx.fillRect(0, 0, w, h);
+        } else if (state.editor.bgType === 'template') {
+          const tpl = STUDIO_TEMPLATES.find(t => t.id === state.editor.bgTemplateId) || STUDIO_TEMPLATES[0];
+          tpl.draw(ctx, w, h);
+        } else if (state.editor.bgType === 'image' && state.editor.bgImage) {
+          const bg = state.editor.bgImage;
+          const coverScale = Math.max(w / bg.width, h / bg.height);
+          const bw = bg.width * coverScale;
+          const bh = bg.height * coverScale;
+          ctx.drawImage(bg, (w - bw) / 2, (h - bh) / 2, bw, bh);
+        }
+        ctx.restore();
+      }
+
+      // 2. Draw Foreground Subject Cutout
+      if (state.refinedCutoutCanvas) {
+        const sub = state.refinedCutoutCanvas;
+        const baseFit = Math.min(w / sub.width, h / sub.height);
+        const drawW = sub.width * baseFit * state.editor.scale;
+        const drawH = sub.height * baseFit * state.editor.scale;
+        const drawX = (w - drawW) / 2 + state.editor.offsetX;
+        const drawY = (h - drawH) / 2 + state.editor.offsetY;
+
+        ctx.save();
+        ctx.filter = `brightness(${state.editor.brightness}%) contrast(${state.editor.contrast}%) saturate(${state.editor.saturation}%)`;
+        ctx.drawImage(sub, drawX, drawY, drawW, drawH);
+        ctx.restore();
+      } else {
+        // Placeholder prompt inside canvas if user navigated here before uploading
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 28px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Upload an image to edit background', w / 2, h / 2);
+      }
+    }
+
+    // Interactive Drag-to-Move Subject on Editor Canvas
+    (function initEditorCanvasDrag() {
+      const canvas = document.getElementById('editorMainCanvas');
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!state.refinedCutoutCanvas) return;
+        state.editor.isDragging = true;
+        state.editor.dragStartX = e.clientX;
+        state.editor.dragStartY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.editor.isDragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const ratioX = state.editor.width / rect.width;
+        const ratioY = state.editor.height / rect.height;
+        const dx = (e.clientX - state.editor.dragStartX) * ratioX;
+        const dy = (e.clientY - state.editor.dragStartY) * ratioY;
+        state.editor.dragStartX = e.clientX;
+        state.editor.dragStartY = e.clientY;
+
+        state.editor.offsetX = Math.round(state.editor.offsetX + dx);
+        state.editor.offsetY = Math.round(state.editor.offsetY + dy);
+        document.getElementById('edPosXSlider').value = Math.max(-500, Math.min(500, state.editor.offsetX));
+        document.getElementById('edPosYSlider').value = Math.max(-500, Math.min(500, state.editor.offsetY));
+        document.getElementById('edPosXVal').textContent = `${state.editor.offsetX} px`;
+        document.getElementById('edPosYVal').textContent = `${state.editor.offsetY} px`;
+        renderEditorCanvas();
+      });
+      canvas.addEventListener('pointerup', () => { state.editor.isDragging = false; });
+    })();
+
+    // =========================================================================
+    // 7. SECTION 4: PASSPORT PHOTO MAKER & 4x6 PRINT SHEET GENERATOR
+    // =========================================================================
+    function setPassportPreset(key) {
+      const p = PASSPORT_PRESETS[key];
+      if (!p) return;
+      state.passport.preset = key;
+      state.passport.mmW = p.mmW;
+      state.passport.mmH = p.mmH;
+      state.passport.pxW = p.pxW;
+      state.passport.pxH = p.pxH;
+
+      document.querySelectorAll('.pp-preset-btn').forEach(btn => {
+        if (btn.getAttribute('data-pp') === key) {
+          btn.className = 'pp-preset-btn p-3 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-left transition-all';
+        } else {
+          btn.className = 'pp-preset-btn p-3 rounded-xl border-2 border-slate-200 hover:border-blue-300 text-left transition-all';
+        }
+      });
+
+      document.getElementById('passportSpecBadge').textContent = `${p.mmW} × ${p.mmH} mm (300 DPI • ${p.pxW} × ${p.pxH} px)`;
+      renderPassportCanvas();
+    }
+
+    function setPassportBg(hex) {
+      state.passport.bgColor = hex;
+      renderPassportCanvas();
+    }
+
+    function updatePassportControls() {
+      const zoomPct = parseInt(document.getElementById('ppZoomSlider').value, 10);
+      const x = parseInt(document.getElementById('ppXSlider').value, 10);
+      const y = parseInt(document.getElementById('ppYSlider').value, 10);
+      const bright = parseInt(document.getElementById('ppBrightSlider').value, 10);
+      const contrast = parseInt(document.getElementById('ppContrastSlider').value, 10);
+
+      state.passport.zoom = zoomPct / 100;
+      state.passport.offsetX = x;
+      state.passport.offsetY = y;
+      state.passport.brightness = bright;
+      state.passport.contrast = contrast;
+
+      document.getElementById('ppZoomVal').textContent = `${zoomPct}%`;
+      document.getElementById('ppXVal').textContent = x;
+      document.getElementById('ppYVal').textContent = y;
+      document.getElementById('ppBrightVal').textContent = `${bright}%`;
+      document.getElementById('ppContrastVal').textContent = `${contrast}%`;
+      renderPassportCanvas();
+    }
+
+    function autoCenterPassportSubject() {
+      if (!state.refinedCutoutCanvas) return;
+      // Find bounding box of non-transparent pixels so head/shoulders auto-frame cleanly
+      const sub = state.refinedCutoutCanvas;
+      const ctx = sub.getContext('2d');
+      const { width: w, height: h } = sub;
+      const data = ctx.getImageData(0, 0, w, h).data;
+      let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+
+      for (let y = 0; y < h; y += 2) {
+        for (let x = 0; x < w; x += 2) {
+          if (data[(y * w + x) * 4 + 3] > 30) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            found = true;
+          }
+        }
+      }
+
+      if (found) {
+        const subjectCenterX = (minX + maxX) / 2;
+        const normOffsetX = ((w / 2) - subjectCenterX) * 0.6;
+        state.passport.zoom = 1.05;
+        state.passport.offsetX = Math.round(normOffsetX);
+        state.passport.offsetY = 18;
+      } else {
+        state.passport.zoom = 1;
+        state.passport.offsetX = 0;
+        state.passport.offsetY = 0;
+      }
+
+      document.getElementById('ppZoomSlider').value = Math.round(state.passport.zoom * 100);
+      document.getElementById('ppXSlider').value = state.passport.offsetX;
+      document.getElementById('ppYSlider').value = state.passport.offsetY;
+      updatePassportControls();
+    }
+
+    function renderPassportCanvas(targetCanvas = null, includeBorder = null) {
+      const canvas = targetCanvas || document.getElementById('passportCanvas');
+      const guideSvg = document.getElementById('passportGuideOverlay');
+      if (guideSvg && !targetCanvas) {
+        guideSvg.style.display = document.getElementById('passportGuideToggle').checked ? 'block' : 'none';
+      }
+
+      const w = state.passport.pxW;
+      const h = state.passport.pxH;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // Solid Official Passport Background
+      ctx.fillStyle = state.passport.bgColor;
+      ctx.fillRect(0, 0, w, h);
+
+      if (state.refinedCutoutCanvas) {
+        const sub = state.refinedCutoutCanvas;
+        const fit = Math.max(w / sub.width, h / sub.height) * 0.92;
+        const drawW = sub.width * fit * state.passport.zoom;
+        const drawH = sub.height * fit * state.passport.zoom;
+        const drawX = (w - drawW) / 2 + state.passport.offsetX;
+        const drawY = (h - drawH) * 0.35 + state.passport.offsetY;
+
+        ctx.save();
+        ctx.filter = `brightness(${state.passport.brightness}%) contrast(${state.passport.contrast}%)`;
+        ctx.drawImage(sub, drawX, drawY, drawW, drawH);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = state.passport.bgColor === '#FFFFFF' ? '#475569' : '#ffffff';
+        ctx.font = 'bold 22px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Upload Portrait Photo', w / 2, h / 2);
+      }
+
+      const drawBorder = includeBorder !== null ? includeBorder : document.getElementById('ppBorderToggle').checked;
+      if (drawBorder) {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, w - 2, h - 2);
+      }
+    }
+
+    // Drag to adjust portrait inside Passport frame
+    (function initPassportDrag() {
+      const canvas = document.getElementById('passportCanvas');
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!state.refinedCutoutCanvas) return;
+        state.passport.isDragging = true;
+        state.passport.dragStartX = e.clientX;
+        state.passport.dragStartY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.passport.isDragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const dx = (e.clientX - state.passport.dragStartX) * (state.passport.pxW / rect.width);
+        const dy = (e.clientY - state.passport.dragStartY) * (state.passport.pxH / rect.height);
+        state.passport.dragStartX = e.clientX;
+        state.passport.dragStartY = e.clientY;
+
+        state.passport.offsetX = Math.round(state.passport.offsetX + dx);
+        state.passport.offsetY = Math.round(state.passport.offsetY + dy);
+        document.getElementById('ppXSlider').value = Math.max(-250, Math.min(250, state.passport.offsetX));
+        document.getElementById('ppYSlider').value = Math.max(-250, Math.min(250, state.passport.offsetY));
+        document.getElementById('ppXVal').textContent = state.passport.offsetX;
+        document.getElementById('ppYVal').textContent = state.passport.offsetY;
+        renderPassportCanvas();
+      });
+      canvas.addEventListener('pointerup', () => { state.passport.isDragging = false; });
+    })();
+
+    // =========================================================================
+    // 8. DOWNLOAD EXPORTS (TRANSPARENT PNG, HD JPG, PASSPORT & 4x6 PRINT SHEET)
+    // =========================================================================
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function downloadTransparentPNG() {
+      if (!state.refinedCutoutCanvas) {
+        showToast(window.currentLang === 'bn' ? 'প্রথমে একটি ছবি আপলোড করুন!' : 'Please upload an image first!', 'error');
+        return;
+      }
+      state.refinedCutoutCanvas.toBlob((blob) => {
+        triggerBlobDownload(blob, `${state.fileName}-transparent-MoniR-BG.png`);
+        showToast(window.currentLang === 'bn' ? 'স্বচ্ছ PNG ডাউনলোড শুরু হয়েছে!' : 'Transparent PNG downloaded!', 'success');
+      }, 'image/png');
+    }
+
+    function downloadEditedComposite(format = 'jpeg') {
+      if (!state.refinedCutoutCanvas) {
+        showToast(window.currentLang === 'bn' ? 'প্রথমে একটি ছবি আপলোড করুন!' : 'Please upload an image first!', 'error');
+        return;
+      }
+      const exportC = document.createElement('canvas');
+      renderEditorCanvas(exportC, false);
+
+      // If JPG selected on transparent background, automatically fill white so JPG isn't black
+      if (format === 'jpeg' && state.editor.bgType === 'transparent') {
+        const whiteBackC = document.createElement('canvas');
+        whiteBackC.width = exportC.width;
+        whiteBackC.height = exportC.height;
+        const wCtx = whiteBackC.getContext('2d');
+        wCtx.fillStyle = '#FFFFFF';
+        wCtx.fillRect(0, 0, whiteBackC.width, whiteBackC.height);
+        wCtx.drawImage(exportC, 0, 0);
+        whiteBackC.toBlob((blob) => {
+          triggerBlobDownload(blob, `${state.fileName}-edited-MoniR-BG.jpg`);
+        }, 'image/jpeg', 0.95);
+        return;
+      }
+
+      const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+      const ext = format === 'png' ? 'png' : 'jpg';
+      exportC.toBlob((blob) => {
+        triggerBlobDownload(blob, `${state.fileName}-edited-MoniR-BG.${ext}`);
+        showToast(window.currentLang === 'bn' ? 'এডিট করা ছবি ডাউনলোড হয়েছে!' : `High-quality ${ext.toUpperCase()} downloaded!`, 'success');
+      }, mime, 0.95);
+    }
+
+    function downloadPassportSingle(format = 'jpeg') {
+      if (!state.refinedCutoutCanvas) {
+        showToast(window.currentLang === 'bn' ? 'প্রথমে একটি পোর্ট্রেট ছবি আপলোড করুন!' : 'Please upload a portrait photo first!', 'error');
+        return;
+      }
+      const singleC = document.createElement('canvas');
+      renderPassportCanvas(singleC);
+      const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+      const ext = format === 'png' ? 'png' : 'jpg';
+      singleC.toBlob((blob) => {
+        triggerBlobDownload(blob, `${state.fileName}-passport-${state.passport.preset}.${ext}`);
+        showToast(window.currentLang === 'bn' ? 'পাসপোর্ট ফটো ডাউনলোড হয়েছে!' : 'Passport photo downloaded!', 'success');
+      }, mime, 0.96);
+    }
+
+    // Generate a 4x6 inch (1800 x 1200 px @ 300 DPI) printable studio sheet with 8 passport photos
+    function downloadPassportPrintSheet() {
+      if (!state.refinedCutoutCanvas) {
+        showToast(window.currentLang === 'bn' ? 'প্রথমে একটি পোর্ট্রেট ছবি আপলোড করুন!' : 'Please upload a portrait photo first!', 'error');
+        return;
+      }
+      const singleC = document.createElement('canvas');
+      renderPassportCanvas(singleC, true);
+
+      // 6x4 inch landscape sheet at 300 DPI = 1800 x 1200 px
+      const sheetW = 1800;
+      const sheetH = 1200;
+      const sheetC = document.createElement('canvas');
+      sheetC.width = sheetW;
+      sheetC.height = sheetH;
+      const ctx = sheetC.getContext('2d');
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, sheetW, sheetH);
+
+      // Fit 2 rows x 4 columns = 8 copies cleanly with cutting gaps
+      const cols = 4, rows = 2;
+      const cellW = Math.floor((sheetW - 140) / cols);
+      const cellH = Math.floor((sheetH - 120) / rows);
+      const scale = Math.min(cellW / singleC.width, cellH / singleC.height);
+      const drawW = Math.round(singleC.width * scale);
+      const drawH = Math.round(singleC.height * scale);
+
+      const gapX = Math.floor((sheetW - drawW * cols) / (cols + 1));
+      const gapY = Math.floor((sheetH - drawH * rows) / (rows + 1));
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = gapX + c * (drawW + gapX);
+          const y = gapY + r * (drawH + gapY);
+          ctx.drawImage(singleC, x, y, drawW, drawH);
+        }
+      }
+
+      // Studio Footer Watermark on Print Sheet Margin
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 18px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`MoniR BG Studio (#MoniR-02) • 4×6 Print Sheet (${state.passport.mmW}×${state.passport.mmH}mm)`, sheetW / 2, sheetH - 14);
+
+      sheetC.toBlob((blob) => {
+        triggerBlobDownload(blob, `${state.fileName}-passport-4x6-print-sheet.jpg`);
+        showToast(window.currentLang === 'bn' ? '৪×৬ প্রিন্ট শিট (৮ কপি) ডাউনলোড হয়েছে!' : '4×6 Print Sheet (8 copies) downloaded!', 'success');
+      }, 'image/jpeg', 0.96);
+    }
+
+    // =========================================================================
+    // 9. SECTION 5: BATCH BACKGROUND REMOVER (SEQUENTIAL RAM-SAFE QUEUE)
+    // =========================================================================
+    document.getElementById('batchImagesInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
+      if (files.length > 0) {
+        addFilesToBatch(files);
+      }
+      e.target.value = '';
+    });
+
+    function addFilesToBatch(files) {
+      files.forEach((file, idx) => {
+        const id = `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`;
+        state.batch.push({
+          id,
+          file,
+          name: file.name.replace(/\.[^/.]+$/, ''),
+          origUrl: URL.createObjectURL(file),
+          cutoutBlob: null,
+          cutoutUrl: null,
+          status: 'queued',
+          progress: 0
+        });
+      });
+      renderBatchGrid();
+    }
+
+    function renderBatchGrid() {
+      const grid = document.getElementById('batchGrid');
+      const emptyState = document.getElementById('batchEmptyState');
+      const badge = document.getElementById('batchCountBadge');
+      const zipBtn = document.getElementById('downloadBatchZipBtn');
+
+      badge.textContent = state.batch.length;
+      badge.classList.toggle('hidden', state.batch.length === 0);
+      emptyState.classList.toggle('hidden', state.batch.length > 0);
+
+      const doneItems = state.batch.filter(item => item.status === 'done');
+      zipBtn.disabled = doneItems.length === 0;
+
+      grid.innerHTML = '';
+      state.batch.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200/90 shadow-card overflow-hidden flex flex-col';
+
+        const statusBadgeMap = {
+          queued: `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold">Queued</span>`,
+          processing: `<span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 text-[11px] font-bold animate-pulse">AI ${item.progress}%</span>`,
+          done: `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[11px] font-bold">Done ✓</span>`,
+          error: `<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[11px] font-bold">Error</span>`
+        };
+
+        card.innerHTML = `
+          <div class="relative aspect-square checkerboard-sm overflow-hidden flex items-center justify-center p-2 border-b border-slate-100">
+            <img src="${item.cutoutUrl || item.origUrl}" alt="${item.name}" class="max-w-full max-h-full object-contain rounded-lg" />
+            <div class="absolute top-2 left-2">${statusBadgeMap[item.status]}</div>
+          </div>
+          <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+            <p class="text-xs font-bold text-slate-800 truncate" title="${item.name}">${item.name}</p>
+            <div class="flex items-center gap-1.5">
+              ${item.status === 'done' ? `
+                <button onclick="downloadSingleBatchItem('${item.id}')" class="flex-1 py-1.5 px-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition-colors">PNG ↓</button>
+                <button onclick="openBatchItemInEditor('${item.id}')" class="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-colors">Edit</button>
+              ` : `
+                <span class="text-[11px] text-slate-400">${item.status === 'processing' ? 'Removing background...' : 'Ready in queue'}</span>
+              `}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    async function startBatchProcessing() {
+      const queued = state.batch.filter(i => i.status === 'queued' || i.status === 'error');
+      if (queued.length === 0) {
+        showToast(window.currentLang === 'bn' ? 'প্রসেস করার জন্য নতুন ছবি নেই।' : 'No queued images to process.', 'info');
+        return;
+      }
+
+      const startBtn = document.getElementById('startBatchBtn');
+      const summaryBar = document.getElementById('batchSummaryBar');
+      startBtn.disabled = true;
+      summaryBar.classList.remove('hidden');
+
+      let completed = 0;
+      const total = queued.length;
+
+      // Process sequentially (one by one) to keep low-end Android memory completely safe
+      for (const item of queued) {
+        item.status = 'processing';
+        item.progress = 10;
+        renderBatchGrid();
+
+        try {
+          let img = await window.loadImageElement(item.origUrl);
+          if (img.naturalWidth > 2000 || img.naturalHeight > 2000) {
+            img = normalizeImageForDevice(img, 2000);
+            await new Promise(r => { if (img.complete) r(); else img.onload = r; });
+          }
+
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth || img.width;
+          c.height = img.naturalHeight || img.height;
+          c.getContext('2d').drawImage(img, 0, 0);
+          const inputBlob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.94));
+
+          const cutoutBlob = await window.runRealAIBackgroundRemoval(inputBlob, (_stage, pct) => {
+            item.progress = pct;
+            const progEl = document.querySelector(`[data-batch-id="${item.id}"]`);
+            if (progEl) progEl.textContent = `AI ${pct}%`;
+          });
+
+          item.cutoutBlob = cutoutBlob;
+          item.cutoutUrl = URL.createObjectURL(cutoutBlob);
+          item.status = 'done';
+          item.progress = 100;
+        } catch (err) {
+          console.error('Batch item error:', err);
+          item.status = 'error';
+        }
+
+        completed++;
+        const overallPct = Math.round((completed / total) * 100);
+        document.getElementById('batchProgressLabel').textContent = `Processed ${completed} of ${total} images`;
+        document.getElementById('batchProgressPct').textContent = `${overallPct}%`;
+        document.getElementById('batchOverallBar').style.width = `${overallPct}%`;
+        renderBatchGrid();
+      }
+
+      startBtn.disabled = false;
+      showToast(window.currentLang === 'bn' ? 'সবগুলো ব্যাচ ছবি প্রসেস সম্পন্ন হয়েছে!' : 'Batch background removal completed!', 'success');
+    }
+
+    function downloadSingleBatchItem(id) {
+      const item = state.batch.find(i => i.id === id);
+      if (!item || !item.cutoutBlob) return;
+      triggerBlobDownload(item.cutoutBlob, `${item.name}-MoniR-BG.png`);
+    }
+
+    async function openBatchItemInEditor(id) {
+      const item = state.batch.find(i => i.id === id);
+      if (!item || !item.cutoutUrl) return;
+      state.fileName = item.name;
+      state.originalImg = await window.loadImageElement(item.origUrl);
+      const cutImg = await window.loadImageElement(item.cutoutUrl);
+      const rawC = document.createElement('canvas');
+      rawC.width = cutImg.naturalWidth || cutImg.width;
+      rawC.height = cutImg.naturalHeight || cutImg.height;
+      rawC.getContext('2d').drawImage(cutImg, 0, 0);
+      state.rawCutoutCanvas = rawC;
+      applyEdgeRefinement();
+      initializeStudiosForNewImage();
+      switchSection('changer');
+    }
+
+    async function downloadBatchZip() {
+      const doneItems = state.batch.filter(i => i.status === 'done' && i.cutoutBlob);
+      if (doneItems.length === 0) return;
+
+      if (typeof JSZip === 'undefined') {
+        showToast('ZIP library still loading, please try again in a moment.', 'error');
+        return;
+      }
+
+      const zip = new JSZip();
+      doneItems.forEach((item, index) => {
+        zip.file(`${item.name || 'image-' + (index + 1)}-MoniR-BG.png`, item.cutoutBlob);
+      });
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      triggerBlobDownload(zipBlob, `MoniR-BG-Studio-Batch-${doneItems.length}-PNGs.zip`);
+      showToast(window.currentLang === 'bn' ? 'ZIP ফাইল ডাউনলোড শুরু হয়েছে!' : 'Batch ZIP archive downloaded!', 'success');
+    }
+
+    function clearBatchQueue() {
+      state.batch.forEach(item => {
+        if (item.origUrl) URL.revokeObjectURL(item.origUrl);
+        if (item.cutoutUrl) URL.revokeObjectURL(item.cutoutUrl);
+      });
+      state.batch = [];
+      document.getElementById('batchSummaryBar').classList.add('hidden');
+      renderBatchGrid();
+    }
+
+    // =========================================================================
+    // 10. INITIALIZE STUDIO ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      drawHeroMiniPreview();
+      buildStudioTemplateThumbnails();
+      renderEditorCanvas();
+      renderPassportCanvas();
+    });
+  </script>
+</body>
+</html>
